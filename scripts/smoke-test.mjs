@@ -69,7 +69,8 @@ await check("video rejects empty prompt", "/api/video", post({ prompt: "" }), 40
 await check("video rejects unknown provider", "/api/video", post({ prompt: "test", provider: "unknown" }), 400);
 await check("voice rejects empty text", "/api/voice", post({ text: "" }), 400);
 await check("voice rejects unknown provider", "/api/voice", post({ text: "test", provider: "unknown" }), 400);
-await check("transcription rejects missing file", "/api/transcribe", { method: "POST", headers: authHeaders }, 400);
+const emptyForm = new FormData();
+await check("transcription rejects missing file", "/api/transcribe", { method: "POST", headers: authHeaders, body: emptyForm }, 400);
 await check("embeddings rejects invalid model", "/api/embeddings", post({ model: "invalid", input: "test" }), 400);
 await check("rerank rejects invalid model", "/api/rerank", post({ model: "invalid", query: "test", documents: ["test"] }), 400);
 await check("video status rejects invalid job ID", "/api/video?requestId=x", { headers: authHeaders }, 400);
