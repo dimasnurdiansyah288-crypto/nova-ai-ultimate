@@ -1,0 +1,43 @@
+name: NOVA CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-and-smoke-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Build application
+        run: npm run build
+      - name: Start production server
+        run: |
+          npm run start -- --hostname 127.0.0.1 --port 3000 > /tmp/nova-server.log 2>&1 &
+          echo $! > /tmp/nova-server.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3000/api/status > /dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          cat /tmp/nova-server.log
+          exit 1
+      - name: Run API smoke tests
+        run: npm run test:smoke
+      - name: Stop production server
+        if: always()
+        run: |
+          if [ -f /tmp/nova-server.pid ]; then kill "$(cat /tmp/nova-server.pid)" || true; fi
