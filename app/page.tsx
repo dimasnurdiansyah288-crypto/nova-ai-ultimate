@@ -33,6 +33,7 @@ const menu = [
   { id: 'video', icon: '▷', name: 'AI Video' },
   { id: 'voice', icon: '♫', name: 'AI Voice' },
   { id: 'models', icon: '☷', name: 'All AI Models' },
+  { id: 'transcribe', icon: '▤', name: 'AI Transcription' },
 ];
 
 export default function Home() {
@@ -78,6 +79,12 @@ export default function Home() {
   const [catalogModels, setCatalogModels] = useState<Array<{id:string;name:string;description:string;isFree:boolean;contextLength:number|null;inputModalities:string[];outputModalities:string[]}>>([]);
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [catalogError, setCatalogError] = useState('');
+  const [transcriptionModels, setTranscriptionModels] = useState<Array<{id:string;name:string}>>([]);
+  const [transcriptionModel, setTranscriptionModel] = useState('');
+  const [audioFile, setAudioFile] = useState<File | null>(null);
+  const [transcriptionText, setTranscriptionText] = useState('');
+  const [transcriptionLoading, setTranscriptionLoading] = useState(false);
+  const [transcriptionError, setTranscriptionError] = useState('');
 
   useEffect(() => {
     try {
@@ -100,6 +107,7 @@ export default function Home() {
     fetch('/api/models?modality=image').then((res) => res.json()).then((data) => { const models = Array.isArray(data.models) ? data.models : []; setImageModels(models); if (models.length) setImageModel(models[0].id); }).catch(() => setImageModels([]));
     fetch('/api/models?modality=video').then((res) => res.json()).then((data) => { const models = Array.isArray(data.models) ? data.models : []; setVideoModels(models); if (models.length) setVideoModel(models[0].id); }).catch(() => setVideoModels([]));
     fetch('/api/models?modality=speech').then((res) => res.json()).then((data) => { const models = Array.isArray(data.models) ? data.models : []; setVoiceModels(models); if (models.length) setVoiceModel(models[0].id); }).catch(() => setVoiceModels([]));
+    fetch('/api/models?modality=transcription').then((res) => res.json()).then((data) => { const models = Array.isArray(data.models) ? data.models : []; setTranscriptionModels(models); if (models.length) setTranscriptionModel(models[0].id); }).catch(() => setTranscriptionModels([]));
   }, []);
 
   useEffect(() => {
@@ -124,6 +132,24 @@ export default function Home() {
       .catch((error) => setCatalogError(error instanceof Error ? error.message : 'Gagal memuat katalog.'))
       .finally(() => setCatalogLoading(false));
   }, [active, catalogModality]);
+
+  async function transcribeAudio() {
+    if (!audioFile || !transcriptionModel || transcriptionLoading) return;
+    setTranscriptionLoading(true); setTranscriptionError(''); setTranscriptionText('');
+    try {
+      const form = new FormData();
+      form.append('file', audioFile);
+      form.append('model', transcriptionModel);
+      const response = await fetch('/api/transcribe', { method: 'POST', body: form });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Transkripsi gagal.');
+      setTranscriptionText(data.text || 'Tidak ada teks yang terdeteksi.');
+    } catch (error) {
+      setTranscriptionError(error instanceof Error ? error.message : 'Gagal melakukan transkripsi.');
+    } finally {
+      setTranscriptionLoading(false);
+    }
+  }
 
   async function sendMessage() {
     if (!message.trim() || loading) return;
@@ -509,6 +535,25 @@ export default function Home() {
             {videoError && <p className="image-error">{videoError}</p>}
             {videoUrl && <div className="media-result"><video controls playsInline src={videoUrl} /><a href={videoUrl} target="_blank" rel="noreferrer">Buka video ukuran penuh</a></div>}
             <p className="image-note">Mesin video dapat dipilih dari fal.ai atau katalog model video OpenRouter. Biaya dan kuota mengikuti penyedia.</p>
+          </div>
+        ) : active === 'transcribe' ? (
+          <div className="media-studio">
+            <div className="eyebrow">NOVA AUDIO WORKSPACE</div>
+            <h1>AI <span>Transcription</span></h1>
+            <p>Ubah rekaman suara menjadi teks menggunakan model speech-to-text.</p>
+            <label className="catalog-label">File audio
+              <input type="file" accept="audio/*,.mp3,.wav,.m4a,.webm,.ogg" onChange={(e) => setAudioFile(e.target.files?.[0] || null)} disabled={transcriptionLoading} />
+            </label>
+            {audioFile && <p className="image-status">{audioFile.name} · {(audioFile.size / 1024 / 1024).toFixed(2)} MB</p>}
+            <label className="catalog-label">Model transkripsi
+              <select className="provider" value={transcriptionModel} onChange={(e) => setTranscriptionModel(e.target.value)} disabled={transcriptionLoading}>
+                {transcriptionModels.map((model) => <option key={model.id} value={model.id}>{model.name}</option>)}
+              </select>
+            </label>
+            <button className="image-generate" onClick={transcribeAudio} disabled={transcriptionLoading || !audioFile || !transcriptionModel}>{transcriptionLoading ? 'Sedang mengubah audio...' : '▤ Transkripsikan Audio'}</button>
+            {transcriptionError && <p className="image-error">{transcriptionError}</p>}
+            {transcriptionText && <div className="catalog-item"><b>Hasil transkripsi</b><p>{transcriptionText}</p><button className="image-generate" onClick={() => navigator.clipboard.writeText(transcriptionText)}>Salin teks</button></div>}
+            <p className="image-note">Memerlukan OPENROUTER_API_KEY. Batas file 25 MB. Biaya mengikuti model transkripsi.</p>
           </div>
         ) : active === 'models' ? (
           <div className="media-studio">
