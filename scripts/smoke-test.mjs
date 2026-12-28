@@ -1,4 +1,5 @@
 const base = (process.env.NOVA_BASE_URL || "http://127.0.0.1:3000").replace(/\/$/, "");
+const password = process.env.NOVA_ACCESS_PASSWORD;
 
 async function request(path, options) {
   const response = await fetch(base + path, options);
@@ -11,9 +12,12 @@ async function check(name, path, options, expectedStatus, verify) {
   if (response.status !== expectedStatus) {
     throw new Error(`${name}: expected HTTP ${expectedStatus}, received ${response.status}: ${JSON.stringify(body)}`);
   }
-  verify?.(body);
+  verify?.(body, response);
   console.log(`PASS ${name} (HTTP ${response.status})`);
+  return { response, body };
 }
+
+if (!password || password.length < 16) throw new Error("CI test password is missing or too short.");
 
 const { body: status } = await request("/api/status");
 if (status.service !== "NOVA AI API Gateway" || !status.features || !status.security) {
@@ -24,33 +28,57 @@ if (JSON.stringify(status).match(/sk-or-v1-[A-Za-z0-9_-]{12,}|sk-[A-Za-z0-9_-]{1
 }
 console.log("PASS status endpoint");
 
-const { body: session } = await request("/api/auth/session");
-if (typeof session.configured !== "boolean" || typeof session.authenticated !== "boolean") {
-  throw new Error("Unexpected auth session response.");
-}
-console.log("PASS auth session endpoint");
-
-const protectedStatus = session.configured ? 401 : 503;
-const post = (body = {}) => ({
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify(body)
+await check("model catalog rejects unknown category", "/api/models?modality=not-a-real-category", undefined, 400);
+await check("auth session is configured but unauthenticated", "/api/auth/session", undefined, 200, (body) => {
+  if (body.configured !== true || body.authenticated !== false) throw new Error("Unexpected initial auth state.");
 });
-
-await check("chat requires authenticated session", "/api/chat", post({ messages: [] }), protectedStatus);
-await check("image requires authenticated session", "/api/image", post({ prompt: "" }), protectedStatus);
-await check("video requires authenticated session", "/api/video", post({ prompt: "" }), protectedStatus);
-await check("voice requires authenticated session", "/api/voice", post({ text: "" }), protectedStatus);
-await check("transcription requires authenticated session", "/api/transcribe", { method: "POST" }, protectedStatus);
-await check("embeddings requires authenticated session", "/api/embeddings", post({}), protectedStatus);
-await check("rerank requires authenticated session", "/api/rerank", post({}), protectedStatus);
-await check("video status requires authenticated session", "/api/video?requestId=abcde", undefined, protectedStatus);
-await check("voice status requires authenticated session", "/api/voice?requestId=abcde", undefined, protectedStatus);
-
+await check("protected chat rejects anonymous access", "/api/chat", {
+  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: [] })
+}, 401);
+await check("login rejects wrong password", "/api/auth/login", {
+  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: "wrong-password-value" })
+}, 401);
 await check("login rejects cross-site origin", "/api/auth/login", {
   method: "POST",
-  headers: { "Content-Type": "application/json", "Origin": "https://attacker.invalid" },
-  body: JSON.stringify({ password: "not-a-real-password" })
+  headers: { "Content-Type": "application/json", Origin: "https://attacker.invalid" },
+  body: JSON.stringify({ password })
 }, 403);
 
-console.log("NOVA security smoke tests passed.");
+const login = await check("login accepts configured password", "/api/auth/login", {
+  method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password })
+}, 200, (body) => {
+  if (body.authenticated !== true) throw new Error("Login did not authenticate.");
+});
+const setCookie = login.response.headers.get("set-cookie") || "";
+const cookie = setCookie.split(";")[0];
+if (!cookie.startsWith("nova_session=")) throw new Error("Login did not issue the expected session cookie.");
+const authHeaders = { Cookie: cookie };
+
+await check("session validates signed cookie", "/api/auth/session", { headers: authHeaders }, 200, (body) => {
+  if (body.authenticated !== true) throw new Error("Signed session cookie was not accepted.");
+});
+
+const post = (body = {}) => ({
+  method: "POST",
+  headers: { "Content-Type": "application/json", ...authHeaders },
+  body: JSON.stringify(body)
+});
+await check("chat rejects empty messages", "/api/chat", post({ messages: [] }), 400);
+await check("image rejects empty prompt", "/api/image", post({ prompt: "" }), 400);
+await check("video rejects empty prompt", "/api/video", post({ prompt: "" }), 400);
+await check("video rejects unknown provider", "/api/video", post({ prompt: "test", provider: "unknown" }), 400);
+await check("voice rejects empty text", "/api/voice", post({ text: "" }), 400);
+await check("voice rejects unknown provider", "/api/voice", post({ text: "test", provider: "unknown" }), 400);
+await check("transcription rejects missing file", "/api/transcribe", { method: "POST", headers: authHeaders }, 400);
+await check("embeddings rejects invalid model", "/api/embeddings", post({ model: "invalid", input: "test" }), 400);
+await check("rerank rejects invalid model", "/api/rerank", post({ model: "invalid", query: "test", documents: ["test"] }), 400);
+await check("video status rejects invalid job ID", "/api/video?requestId=x", { headers: authHeaders }, 400);
+await check("voice status rejects invalid job ID", "/api/voice?requestId=x", { headers: authHeaders }, 400);
+
+await check("image rate limit blocks excess requests", "/api/image", post({ prompt: "" }), 429);
+
+await check("logout clears session", "/api/auth/logout", { method: "POST", headers: authHeaders }, 200, (body) => {
+  if (body.authenticated !== false) throw new Error("Logout did not clear session state.");
+});
+
+console.log("NOVA authenticated API smoke tests passed.");
