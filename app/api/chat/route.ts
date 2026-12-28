@@ -104,7 +104,7 @@ export async function POST(req: NextRequest) {
     const valid: ChatProvider[] = ["anthropic", "openai", "google", "openrouter"];
     if (requested !== "auto" && !valid.includes(requested as ChatProvider)) return NextResponse.json({ error: "Provider chat tidak dikenal." }, { status: 400 });
     const order = requested === "auto"
-      ? (["anthropic", "openai", "google"] as ChatProvider[]).filter((provider) => available(provider))
+      ? (["anthropic", "openai", "google", "openrouter"] as ChatProvider[]).filter((provider) => available(provider))
       : [requested as ChatProvider];
     if (!order.length) return NextResponse.json({ error: "Belum ada API key Chat yang dipasang. Tambahkan ANTHROPIC_API_KEY, OPENAI_API_KEY, GOOGLE_API_KEY, atau OPENROUTER_API_KEY di Vercel." }, { status: 503 });
 
