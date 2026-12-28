@@ -400,16 +400,13 @@ export default function Home() {
               onChange={(e) => { setProvider(e.target.value as Provider); setChatCostConfirmed(false); }}
             >
               <option value="auto">NOVA Auto · OpenRouter Free Router</option>
-              <option value="google">Gemini</option>
-              <option value="anthropic">Claude AI</option>
-              <option value="openai">ChatGPT</option>
-              <option value="openrouter">100+ AI Models · OpenRouter</option>
+              <option value="openrouter">OpenRouter Free Router</option>
             </select>
           )}
           {active === 'chat' && provider === 'openrouter' && (
             <select className="provider" value={chatModel} onChange={(e) => { setChatModel(e.target.value); setChatCostConfirmed(false); }} aria-label="Pilih model AI">
               {chatModels.length === 0 && <option value="openrouter/free">OpenRouter Free Router</option>}
-              {chatModels.map((model) => <option key={model.id} value={model.id}>{model.name}{model.isFree ? ' · FREE' : ' · berbayar/cek harga'}</option>)}
+              {chatModels.filter((model) => model.isFree && model.id === 'openrouter/free').map((model) => <option key={model.id} value={model.id}>{model.name} · FREE</option>)}
             </select>
           )}
         </header>
@@ -504,11 +501,6 @@ export default function Home() {
               <label>Mesin AI
                 <select value={imageEngine} onChange={(e) => { setImageEngine(e.target.value); setImageCostConfirmed(false); }} disabled={imageLoading}>
                   <option value="auto">Auto · Pollinations (tanpa fallback berbayar)</option>
-                  <option value="fal" disabled={!imageEngines.fal}>FLUX Schnell · fal.ai {!imageEngines.fal ? '(API key belum dipasang)' : ''}</option>
-                  <option value="replicate" disabled={!imageEngines.replicate}>FLUX Schnell · Replicate {!imageEngines.replicate ? '(API key belum dipasang)' : ''}</option>
-                  <option value="openai" disabled={!imageEngines.openai}>GPT Image · OpenAI {!imageEngines.openai ? '(API key belum dipasang)' : ''}</option>
-                  <option value="google" disabled={!imageEngines.google}>Gemini Image · Google {!imageEngines.google ? '(API key belum dipasang)' : ''}</option>
-                  <option value="openrouter" disabled={!imageEngines.openrouter}>OpenRouter · Multi-model {!imageEngines.openrouter ? '(API key belum dipasang)' : ''}</option>
                   <option value="pollinations">Pollinations · fallback publik</option>
                 </select>
               </label>
@@ -572,6 +564,7 @@ export default function Home() {
             <div className="eyebrow">NOVA CREATIVE STUDIO</div>
             <h1>AI <span>Video</span></h1>
             <p>Jelaskan adegan, gerakan kamera, suasana, dan aksi yang ingin dibuat menjadi video.</p>
+            <p className="image-note">Mode gratis: generator video cloud yang aman tanpa biaya belum tersedia. Semua generator berbayar dinonaktifkan; NOVA tidak akan mengirim permintaan yang dapat menagih biaya.</p>
             <textarea className="image-prompt" value={videoPrompt} onChange={(e) => setVideoPrompt(e.target.value)} placeholder="Contoh: seekor naga putih terbang di atas pegunungan bersalju, kamera mengikuti dari belakang, gerakan sinematik..." rows={5} />
             <div className="image-options">
               <label>Mesin video
@@ -587,7 +580,7 @@ export default function Home() {
               </label>}
             </div>
             <label className="cost-confirm"><input type="checkbox" checked={videoCostConfirmed} onChange={(e) => setVideoCostConfirmed(e.target.checked)} /> Saya memahami pembuatan video dapat dikenakan biaya/kuota oleh provider.</label>
-            <button className="image-generate" onClick={generateVideo} disabled={videoLoading || !videoPrompt.trim() || !videoCostConfirmed}>{videoLoading ? 'Sedang membuat video...' : '✧ Buat Video'}</button>
+            <button className="image-generate" disabled>Generator video gratis belum tersedia</button>
             {videoStatus && <p className="image-status">{videoStatus}</p>}
             {videoError && <p className="image-error">{videoError}</p>}
             {videoUrl && <div className="media-result"><video controls playsInline src={videoUrl} /><a href={videoUrl} target="_blank" rel="noreferrer">Buka video ukuran penuh</a></div>}
@@ -598,6 +591,7 @@ export default function Home() {
             <div className="eyebrow">NOVA AUDIO WORKSPACE</div>
             <h1>AI <span>Transcription</span></h1>
             <p>Ubah rekaman suara menjadi teks menggunakan model speech-to-text.</p>
+            <p className="image-note">Transkripsi cloud berbayar dinonaktifkan. NOVA tidak akan mengirim rekaman ke layanan yang dapat menagih biaya. Fitur gratis akan ditambahkan setelah tersedia mesin yang terverifikasi.</p>
             <label className="catalog-label">File audio
               <input type="file" accept="audio/*,.mp3,.wav,.m4a,.webm,.ogg" onChange={(e) => setAudioFile(e.target.files?.[0] || null)} disabled={transcriptionLoading} />
             </label>
@@ -608,7 +602,7 @@ export default function Home() {
               </select>
             </label>
             <label className="cost-confirm"><input type="checkbox" checked={transcriptionCostConfirmed} onChange={(e) => setTranscriptionCostConfirmed(e.target.checked)} /> Saya memahami transkripsi dapat memakai kuota atau biaya provider.</label>
-            <button className="image-generate" onClick={transcribeAudio} disabled={transcriptionLoading || !audioFile || !transcriptionModel || !transcriptionCostConfirmed}>{transcriptionLoading ? 'Sedang mengubah audio...' : '▤ Transkripsikan Audio'}</button>
+            <button className="image-generate" disabled>Transkripsi gratis belum tersedia</button>
             {transcriptionError && <p className="image-error">{transcriptionError}</p>}
             {transcriptionText && <div className="catalog-item"><b>Hasil transkripsi</b><p>{transcriptionText}</p><button className="image-generate" onClick={() => navigator.clipboard.writeText(transcriptionText)}>Salin teks</button></div>}
             <p className="image-note">Memerlukan OPENROUTER_API_KEY. Batas file 4 MB pada deployment Vercel standar. Biaya mengikuti model transkripsi.</p>
@@ -617,7 +611,7 @@ export default function Home() {
           <div className="media-studio">
             <div className="eyebrow">NOVA MODEL DIRECTORY</div>
             <h1>All <span>AI Models</span></h1>
-            <p>Jelajahi katalog model langsung dari OpenRouter. Jumlah dan ketersediaan berubah mengikuti penyedia.</p>
+            <p>Jelajahi model yang harga input dan output-nya tercatat nol. Model berbayar tidak ditampilkan.</p>
             <label className="catalog-label">Kategori model
               <select className="provider" value={catalogModality} onChange={(e) => setCatalogModality(e.target.value)}>
                 <option value="all">Semua kemampuan</option>
@@ -642,13 +636,14 @@ export default function Home() {
                 <small>Input: {(model.inputModalities || []).join(', ') || '—'} · Output: {(model.outputModalities || []).join(', ') || catalogModality}</small>
               </article>)}
             </div>
-            <p className="image-note">Model yang tercantum belum tentu gratis atau tersedia untuk setiap akun. Pemakaian mengikuti kuota, harga, dan akses penyedia.</p>
+            <p className="image-note">Hanya model dengan harga input dan output nol yang ditampilkan. Kuota gratis dan ketersediaan tetap mengikuti penyedia.</p>
           </div>
         ) : active === 'voice' ? (
           <div className="media-studio">
             <div className="eyebrow">NOVA CREATIVE STUDIO</div>
             <h1>AI <span>Voice</span></h1>
             <p>Ubah tulisan menjadi suara AI dengan NOVA Voice API.</p>
+            <p className="image-note">Generator suara cloud berbayar dinonaktifkan. NOVA tidak akan membuat permintaan yang dapat menagih biaya.</p>
             <textarea className="image-prompt" value={voiceText} onChange={(e) => setVoiceText(e.target.value)} placeholder="Tulis kalimat atau naskah yang ingin diubah menjadi suara..." rows={6} />
             <div className="image-options">
               <label>Mesin suara
@@ -664,7 +659,7 @@ export default function Home() {
               </label>}
             </div>
             <label className="cost-confirm"><input type="checkbox" checked={voiceCostConfirmed} onChange={(e) => setVoiceCostConfirmed(e.target.checked)} /> Saya memahami pembuatan suara dapat dikenakan biaya/kuota oleh provider.</label>
-            <button className="image-generate" onClick={generateVoice} disabled={voiceLoading || !voiceText.trim() || !voiceCostConfirmed}>{voiceLoading ? 'Sedang membuat suara...' : '♫ Buat Suara'}</button>
+            <button className="image-generate" disabled>Generator suara gratis belum tersedia</button>
             {voiceStatus && <p className="image-status">{voiceStatus}</p>}
             {voiceError && <p className="image-error">{voiceError}</p>}
             {voiceUrl && <div className="media-result"><audio controls src={voiceUrl} /><a href={voiceUrl} target="_blank" rel="noreferrer">Buka file audio</a></div>}
