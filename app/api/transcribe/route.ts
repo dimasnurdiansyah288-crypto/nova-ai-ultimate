@@ -1,10 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireNOVAAuth } from "../_lib/auth";
 import { guardRequest } from "../_lib/guard";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
+  const denied = requireNOVAAuth(req);
+  if (denied) return denied;
   const blocked = guardRequest(req, "transcribe", 4, 60_000, 27 * 1024 * 1024);
   if (blocked) return blocked;
   try {
