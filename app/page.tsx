@@ -32,6 +32,7 @@ const menu = [
   { id: 'image', icon: '▧', name: 'AI Image' },
   { id: 'video', icon: '▷', name: 'AI Video' },
   { id: 'voice', icon: '♫', name: 'AI Voice' },
+  { id: 'models', icon: '☷', name: 'All AI Models' },
 ];
 
 export default function Home() {
@@ -73,6 +74,10 @@ export default function Home() {
   const [voiceModels, setVoiceModels] = useState<Array<{id:string;name:string}>>([]);
   const [voiceModel, setVoiceModel] = useState('');
   const [voiceProvider, setVoiceProvider] = useState('fal');
+  const [catalogModality, setCatalogModality] = useState('all');
+  const [catalogModels, setCatalogModels] = useState<Array<{id:string;name:string;description:string;isFree:boolean;contextLength:number|null;inputModalities:string[];outputModalities:string[]}>>([]);
+  const [catalogLoading, setCatalogLoading] = useState(false);
+  const [catalogError, setCatalogError] = useState('');
 
   useEffect(() => {
     try {
@@ -109,6 +114,16 @@ export default function Home() {
       })
       .catch(() => setChatModels([]));
   }, []);
+
+  useEffect(() => {
+    if (active !== 'models') return;
+    setCatalogLoading(true); setCatalogError('');
+    fetch('/api/models?modality=' + encodeURIComponent(catalogModality))
+      .then(async (res) => { const data = await res.json(); if (!res.ok) throw new Error(data.error || 'Katalog model gagal dimuat.'); return data; })
+      .then((data) => setCatalogModels(Array.isArray(data.models) ? data.models : []))
+      .catch((error) => setCatalogError(error instanceof Error ? error.message : 'Gagal memuat katalog.'))
+      .finally(() => setCatalogLoading(false));
+  }, [active, catalogModality]);
 
   async function sendMessage() {
     if (!message.trim() || loading) return;
@@ -495,6 +510,37 @@ export default function Home() {
             {videoUrl && <div className="media-result"><video controls playsInline src={videoUrl} /><a href={videoUrl} target="_blank" rel="noreferrer">Buka video ukuran penuh</a></div>}
             <p className="image-note">Mesin video dapat dipilih dari fal.ai atau katalog model video OpenRouter. Biaya dan kuota mengikuti penyedia.</p>
           </div>
+        ) : active === 'models' ? (
+          <div className="media-studio">
+            <div className="eyebrow">NOVA MODEL DIRECTORY</div>
+            <h1>All <span>AI Models</span></h1>
+            <p>Jelajahi katalog model langsung dari OpenRouter. Jumlah dan ketersediaan berubah mengikuti penyedia.</p>
+            <label className="catalog-label">Kategori model
+              <select className="provider" value={catalogModality} onChange={(e) => setCatalogModality(e.target.value)}>
+                <option value="all">Semua kemampuan</option>
+                <option value="text">Chat, reasoning & coding</option>
+                <option value="image">Image generation</option>
+                <option value="video">Video generation</option>
+                <option value="speech">Text-to-speech</option>
+                <option value="transcription">Speech-to-text</option>
+                <option value="audio">Audio output</option>
+                <option value="embeddings">Embeddings</option>
+                <option value="rerank">Reranking</option>
+                <option value="decisions">Decision models</option>
+              </select>
+            </label>
+            <p className="image-status">{catalogLoading ? 'Memuat katalog model...' : catalogModels.length + ' model ditemukan'}</p>
+            {catalogError && <p className="image-error">{catalogError}</p>}
+            <div className="catalog-list">
+              {catalogModels.map((model) => <article className="catalog-item" key={model.id}>
+                <div className="catalog-heading"><b>{model.name}</b>{model.isFree && <span>FREE</span>}</div>
+                <small>{model.id}</small>
+                {model.description && <p>{model.description}</p>}
+                <small>Input: {(model.inputModalities || []).join(', ') || '—'} · Output: {(model.outputModalities || []).join(', ') || catalogModality}</small>
+              </article>)}
+            </div>
+            <p className="image-note">Model yang tercantum belum tentu gratis atau tersedia untuk setiap akun. Pemakaian mengikuti kuota, harga, dan akses penyedia.</p>
+          </div>
         ) : active === 'voice' ? (
           <div className="media-studio">
             <div className="eyebrow">NOVA CREATIVE STUDIO</div>
@@ -834,6 +880,13 @@ export default function Home() {
         .media-result video { width: 100%; max-height: 520px; border-radius: 12px; background: #000; }
         .media-result audio { width: 100%; }
         .media-result a { color: #e69b75; font-size: 13px; }
+        .catalog-label { display: grid; gap: 9px; color: #bbb; font-size: 12px; margin: 22px 0; }
+        .catalog-list { display: grid; gap: 10px; margin-top: 18px; }
+        .catalog-item { padding: 14px; background: #1b1b1b; border: 1px solid #333; border-radius: 10px; }
+        .catalog-heading { display: flex; justify-content: space-between; gap: 10px; color: #f1d2c1; font-size: 13px; }
+        .catalog-heading span { color: #9bd5a5; font-size: 10px; }
+        .catalog-item small { display: block; color: #888; font-size: 10px; overflow-wrap: anywhere; margin-top: 6px; }
+        .catalog-item p { color: #aaa; font-size: 12px; line-height: 1.5; margin: 8px 0; }
 
         .image-studio h1 { font-size: clamp(36px, 6vw, 54px); margin: 14px 0; letter-spacing: -2px; }
         .image-studio h1 span { color: #e69b75; }
