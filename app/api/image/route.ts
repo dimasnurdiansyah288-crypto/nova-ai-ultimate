@@ -34,12 +34,12 @@ type Engine = "auto" | "fal" | "replicate" | "openai" | "google" | "openrouter" 
 
 function configuredEngines() {
   return {
-    fal: Boolean(process.env.FAL_KEY),
-    replicate: Boolean(process.env.REPLICATE_API_TOKEN),
-    openai: Boolean(process.env.OPENAI_API_KEY),
-    google: Boolean(process.env.GOOGLE_API_KEY),
+    fal: false,
+    replicate: false,
+    openai: false,
+    google: false,
     pollinations: true,
-    openrouter: Boolean(process.env.OPENROUTER_API_KEY)
+    openrouter: false
   };
 }
 
