@@ -1,11 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
 const STYLE_PROMPTS: Record<string, string> = {
   realistic: "Photorealistic image, physically believable details and natural textures.",
-  anime: "Japanese anime illustration. Keep the requested subject and scene exactly as described.",
-  cartoon: "High-quality cartoon illustration. Keep the requested subject and scene exactly as described.",
+  anime: "Japanese anime illustration. Preserve the requested subject and scene.",
+  cartoon: "High-quality cartoon illustration. Preserve the requested subject and scene.",
   "3d": "High-quality 3D rendered image with realistic materials and depth.",
-  fantasy: "Fantasy visual treatment. Do not invent or replace the requested subject or scene.",
+  fantasy: "Fantasy visual treatment. Do not replace the requested subject or scene.",
   cyberpunk: "Cyberpunk visual treatment with futuristic neon details, without changing the requested subject.",
   watercolor: "Watercolor painting with visible pigment texture, preserving the requested composition.",
   pixel: "Pixel art treatment, preserving the requested subject and composition.",
@@ -24,89 +27,211 @@ const MOOD_PROMPTS: Record<string, string> = {
   neon: "Vivid neon lighting and glowing highlights."
 };
 
-const ALLOWED_RATIOS = new Set(["1:1", "9:16", "16:9", "4:3", "3:4", "3:2"]);
+const RATIOS = new Set(["1:1", "9:16", "16:9", "4:3", "3:4", "3:2"]);
+type Engine = "auto" | "fal" | "replicate" | "openai" | "google" | "pollinations";
+
+function configuredEngines() {
+  return {
+    fal: Boolean(process.env.FAL_KEY),
+    replicate: Boolean(process.env.REPLICATE_API_TOKEN),
+    openai: Boolean(process.env.OPENAI_API_KEY),
+    google: Boolean(process.env.GOOGLE_API_KEY),
+    pollinations: true
+  };
+}
+
+function imageSize(ratio: string) {
+  const sizes: Record<string, string> = {
+    "1:1": "square_hd",
+    "9:16": "portrait_16_9",
+    "3:4": "portrait_4_3",
+    "4:3": "landscape_4_3",
+    "3:2": "landscape_4_3",
+    "16:9": "landscape_16_9"
+  };
+  return sizes[ratio] || "square_hd";
+}
+
+function buildPrompt(prompt: string, style: string, mood: string) {
+  return [
+    "Create exactly one image. The user's description is the source of truth.",
+    "Follow the requested subject, number of people or objects, actions, appearance, clothing, setting, and composition as literally as possible.",
+    "Do not substitute the subject or add unrelated objects, people, text, logos, or scenery.",
+    "USER'S IMAGE DESCRIPTION:",
+    prompt,
+    "VISUAL STYLE (rendering treatment only; do not change the described content):",
+    STYLE_PROMPTS[style] || STYLE_PROMPTS.realistic,
+    "LIGHTING / MOOD (lighting treatment only):",
+    MOOD_PROMPTS[mood] || MOOD_PROMPTS.cinematic
+  ].join("\n\n");
+}
+
+async function generateFal(prompt: string, ratio: string) {
+  const response = await fetch("https://fal.run/fal-ai/flux/schnell", {
+    method: "POST",
+    headers: { Authorization: `Key ${process.env.FAL_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      prompt,
+      image_size: imageSize(ratio),
+      num_inference_steps: 4,
+      num_images: 1,
+      enable_safety_checker: true
+    }),
+    signal: AbortSignal.timeout(55000)
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data?.detail || data?.message || `fal.ai error (${response.status})`);
+  const url = data?.images?.[0]?.url;
+  if (!url) throw new Error("fal.ai tidak mengembalikan URL gambar.");
+  return { url, model: "FLUX.1 Schnell · fal.ai" };
+}
+
+async function generateReplicate(prompt: string, ratio: string) {
+  const response = await fetch("https://api.replicate.com/v1/models/black-forest-labs/flux-schnell/predictions", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.REPLICATE_API_TOKEN}`,
+      "Content-Type": "application/json",
+      Prefer: "wait=55"
+    },
+    body: JSON.stringify({
+      input: { prompt, aspect_ratio: ratio, num_outputs: 1, output_format: "webp" }
+    }),
+    signal: AbortSignal.timeout(58000)
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data?.detail || data?.error || `Replicate error (${response.status})`);
+  const output = Array.isArray(data?.output) ? data.output[0] : data?.output;
+  if (typeof output !== "string") {
+    throw new Error(data?.status === "starting" || data?.status === "processing"
+      ? "Replicate masih memproses. Coba ulang beberapa saat lagi."
+      : data?.error || "Replicate tidak mengembalikan gambar.");
+  }
+  return { url: output, model: "FLUX Schnell · Replicate" };
+}
+
+async function generateOpenAI(prompt: string, ratio: string) {
+  const size = ratio === "9:16" || ratio === "3:4" ? "1024x1536"
+    : ratio === "16:9" || ratio === "4:3" || ratio === "3:2" ? "1536x1024" : "1024x1024";
+  const response = await fetch("https://api.openai.com/v1/images/generations", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${process.env.OPENAI_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ model: "gpt-image-1", prompt, size, quality: "high", n: 1 }),
+    signal: AbortSignal.timeout(55000)
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data?.error?.message || `OpenAI image error (${response.status})`);
+  const item = data?.data?.[0];
+  if (item?.b64_json) return { url: `data:image/png;base64,${item.b64_json}`, model: "GPT Image · OpenAI" };
+  if (item?.url) return { url: item.url, model: "GPT Image · OpenAI" };
+  throw new Error("OpenAI tidak mengembalikan gambar.");
+}
+
+async function generateGoogle(prompt: string, ratio: string) {
+  const key = process.env.GOOGLE_API_KEY;
+  const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${encodeURIComponent(key || "")}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      generationConfig: { responseModalities: ["IMAGE"], imageConfig: { aspectRatio: ratio } }
+    }),
+    signal: AbortSignal.timeout(55000)
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data?.error?.message || `Google image error (${response.status})`);
+  const part = data?.candidates?.[0]?.content?.parts?.find((item: any) => item?.inlineData?.data);
+  if (!part?.inlineData?.data) throw new Error(data?.promptFeedback?.blockReason || "Gemini tidak mengembalikan gambar.");
+  return { url: `data:${part.inlineData.mimeType || "image/png"};base64,${part.inlineData.data}`, model: "Gemini Flash Image · Google" };
+}
+
+async function generatePollinations(prompt: string, ratio: string) {
+  const dimensions: Record<string, [number, number]> = {
+    "1:1": [1024, 1024], "9:16": [576, 1024], "3:4": [768, 1024],
+    "4:3": [1024, 768], "3:2": [1024, 682], "16:9": [1024, 576]
+  };
+  const [width, height] = dimensions[ratio] || dimensions["1:1"];
+  const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=${width}&height=${height}&nologo=true`;
+  const check = await fetch(url, { method: "HEAD", signal: AbortSignal.timeout(45000) });
+  if (!check.ok) throw new Error(`Pollinations tidak tersedia (${check.status}).`);
+  return { url, model: "Pollinations · fallback" };
+}
+
+const GENERATORS: Record<Exclude<Engine, "auto">, (prompt: string, ratio: string) => Promise<{url: string; model: string}>> = {
+  fal: generateFal,
+  replicate: generateReplicate,
+  openai: generateOpenAI,
+  google: generateGoogle,
+  pollinations: generatePollinations
+};
+
+export async function GET() {
+  return NextResponse.json({
+    service: "NOVA Image API",
+    engines: configuredEngines(),
+    recommended: "auto",
+    note: "API key disimpan di server dan tidak dikirim ke browser."
+  });
+}
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
+    if (!prompt) return NextResponse.json({ error: "Deskripsi gambar tidak boleh kosong." }, { status: 400 });
+    if (prompt.length > 5000) return NextResponse.json({ error: "Prompt terlalu panjang. Maksimal 5.000 karakter." }, { status: 400 });
 
-    if (!prompt) {
-      return NextResponse.json({ error: "Deskripsi gambar tidak boleh kosong." }, { status: 400 });
-    }
-
-    const apiKey = process.env.GOOGLE_API_KEY;
-    if (!apiKey) {
-      return NextResponse.json(
-        { error: "GOOGLE_API_KEY belum dipasang di Vercel Environment Variables." },
-        { status: 500 }
-      );
-    }
-
-    const ratio = typeof body.ratio === "string" && ALLOWED_RATIOS.has(body.ratio)
-      ? body.ratio
-      : "1:1";
+    const ratio = typeof body.ratio === "string" && RATIOS.has(body.ratio) ? body.ratio : "1:1";
     const style = typeof body.style === "string" ? body.style : "realistic";
     const mood = typeof body.mood === "string" ? body.mood : "cinematic";
-
-    // Preserve the user's original request. Style and lighting are supplementary,
-    // never instructions to replace the subject, objects, or scene.
-    const finalPrompt = [
-      "Generate exactly one finished image. The user's description below is the source of truth.",
-      "Follow the requested subject, number of people or objects, actions, appearance, clothing, setting, and composition as literally as possible.",
-      "Do not substitute the subject. Do not add unrelated objects, people, text, logos, or scenery.",
-      "If the description is in Indonesian, understand it directly; do not reinterpret it as a different scene.",
-      "USER'S IMAGE DESCRIPTION:",
-      prompt,
-      "VISUAL STYLE (apply only as rendering treatment; do not change the described content):",
-      STYLE_PROMPTS[style] || STYLE_PROMPTS.realistic,
-      "LIGHTING / MOOD (apply only as lighting treatment):",
-      MOOD_PROMPTS[mood] || MOOD_PROMPTS.cinematic
-    ].join("\n\n");
-
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        contents: [{ role: "user", parts: [{ text: finalPrompt }] }],
-        generationConfig: {
-          responseModalities: ["IMAGE"],
-          imageConfig: { aspectRatio: ratio }
-        }
-      })
-    });
-
-    const data = await response.json();
-    if (!response.ok) {
-      const message = data?.error?.message || "Google Gemini gagal membuat gambar.";
-      return NextResponse.json({ error: message }, { status: response.status });
+    const requested = (typeof body.engine === "string" ? body.engine : "auto") as Engine;
+    if (!["auto", "fal", "replicate", "openai", "google", "pollinations"].includes(requested)) {
+      return NextResponse.json({ error: "Mesin gambar tidak dikenal." }, { status: 400 });
     }
 
-    const parts = data?.candidates?.[0]?.content?.parts || [];
-    const imagePart = parts.find((part: any) => part?.inlineData?.data);
-    if (!imagePart?.inlineData?.data) {
-      const reason = data?.promptFeedback?.blockReason;
-      return NextResponse.json(
-        { error: reason ? `Permintaan gambar diblokir oleh filter keamanan: ${reason}` : "Gemini tidak mengembalikan gambar. Coba perjelas deskripsi gambar." },
-        { status: 502 }
-      );
+    const available = configuredEngines();
+    const order: Exclude<Engine, "auto">[] = requested === "auto"
+      ? (["fal", "replicate", "openai", "google"] as const).filter((name) => available[name])
+      : [requested as Exclude<Engine, "auto">];
+    if (requested === "auto" && order.length === 0) {
+      return NextResponse.json({
+        error: "Belum ada mesin gambar berbayar yang dikonfigurasi. Tambahkan FAL_KEY, REPLICATE_API_TOKEN, atau OPENAI_API_KEY di Vercel."
+      }, { status: 503 });
+    }
+    if (requested !== "auto" && requested !== "pollinations" && !available[requested]) {
+      return NextResponse.json({ error: `Mesin ${requested} belum dikonfigurasi. Tambahkan API key-nya di Vercel Environment Variables.` }, { status: 503 });
     }
 
-    const mimeType = imagePart.inlineData.mimeType || "image/png";
-    const imageUrl = `data:${mimeType};base64,${imagePart.inlineData.data}`;
+    const finalPrompt = buildPrompt(prompt, style, mood);
+    const failures: string[] = [];
+    for (const engine of order) {
+      try {
+        const result = await GENERATORS[engine](finalPrompt, ratio);
+        return NextResponse.json({
+          images: [result.url], model: result.model, engine, ratio, style,
+          note: `Dihasilkan melalui NOVA Image API menggunakan ${result.model}. Biaya dan kuota mengikuti penyedia mesin tersebut.`
+        });
+      } catch (error) {
+        failures.push(`${engine}: ${error instanceof Error ? error.message : "gagal"}`);
+        if (requested !== "auto") break;
+      }
+    }
+
+    if (requested === "pollinations") {
+      try {
+        const result = await generatePollinations(finalPrompt, ratio);
+        return NextResponse.json({ images: [result.url], model: result.model, engine: "pollinations", ratio, style, note: "Fallback publik; ketersediaan dan batas dapat berubah." });
+      } catch (error) {
+        failures.push(`pollinations: ${error instanceof Error ? error.message : "gagal"}`);
+      }
+    }
 
     return NextResponse.json({
-      images: [imageUrl],
-      model: "Google Gemini 3.1 Flash Image",
-      ratio,
-      style,
-      note: "Dibuat langsung dengan model gambar Gemini. Ketersediaan dan kuota mengikuti akun Google AI API."
-    });
+      error: failures.length
+        ? `Semua mesin gambar yang dipilih gagal. ${failures.join(" | ")}`
+        : "Tidak ada mesin gambar yang tersedia."
+    }, { status: 502 });
   } catch (error) {
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : "Terjadi kesalahan saat membuat gambar." },
-      { status: 500 }
-    );
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Terjadi kesalahan pada NOVA Image API." }, { status: 500 });
   }
 }
