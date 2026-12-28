@@ -41,7 +41,9 @@ export default function Home() {
   const [sidebar, setSidebar] = useState(false);
   const [imagePrompt, setImagePrompt] = useState('');
   const [imageUrls, setImageUrls] = useState<string[]>([]);
-  const [imageCount, setImageCount] = useState(4);
+  const [imageRatio, setImageRatio] = useState('1:1');
+  const [imageStyle, setImageStyle] = useState('realistic');
+  const [imageMood, setImageMood] = useState('cinematic');
   const [imageModelInfo, setImageModelInfo] = useState('');
   const [imageLoading, setImageLoading] = useState(false);
   const [imageError, setImageError] = useState('');
@@ -120,7 +122,7 @@ export default function Home() {
       const response = await fetch('/api/image', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: imagePrompt.trim() }),
+        body: JSON.stringify({ prompt: imagePrompt.trim(), ratio: imageRatio, style: imageStyle, mood: imageMood }),
       });
       const data = await response.json();
       if (!response.ok || !Array.isArray(data.images) || data.images.length === 0) {
@@ -291,8 +293,46 @@ export default function Home() {
               placeholder="Contoh: seekor naga putih terbang di atas pegunungan bersalju, pencahayaan sinematik, detail realistis..."
               rows={4}
             />
+            <div className="image-options">
+              <label>Rasio gambar
+                <select value={imageRatio} onChange={(e) => setImageRatio(e.target.value)} disabled={imageLoading}>
+                  <option value="9:16">Portrait · 9:16 (Story / Reels)</option>
+                  <option value="3:4">Portrait · 3:4</option>
+                  <option value="1:1">Square · 1:1</option>
+                  <option value="4:3">Landscape · 4:3</option>
+                  <option value="3:2">Landscape · 3:2</option>
+                  <option value="16:9">Widescreen · 16:9</option>
+                </select>
+              </label>
+              <label>Gaya gambar
+                <select value={imageStyle} onChange={(e) => setImageStyle(e.target.value)} disabled={imageLoading}>
+                  <option value="realistic">Realistis / Foto</option>
+                  <option value="anime">Anime Jepang</option>
+                  <option value="cartoon">Kartun</option>
+                  <option value="3d">3D Render</option>
+                  <option value="fantasy">Dunia Fantasi</option>
+                  <option value="cyberpunk">Cyberpunk / Futuristik</option>
+                  <option value="watercolor">Cat Air</option>
+                  <option value="pixel">Pixel Art</option>
+                  <option value="illustration">Ilustrasi Digital</option>
+                  <option value="cinematic">Film Cinematic</option>
+                  <option value="clay-3d">Clay 3D</option>
+                  <option value="comic">Komik</option>
+                </select>
+              </label>
+              <label>Suasana / pencahayaan
+                <select value={imageMood} onChange={(e) => setImageMood(e.target.value)} disabled={imageLoading}>
+                  <option value="cinematic">Cinematic dramatis</option>
+                  <option value="bright">Cerah dan ceria</option>
+                  <option value="dark">Gelap dan misterius</option>
+                  <option value="dreamy">Dreamy / lembut</option>
+                  <option value="sunset">Golden hour / senja</option>
+                  <option value="neon">Neon bercahaya</option>
+                </select>
+              </label>
+            </div>
             <div className="image-controls">
-              <span className="image-status">1 gambar gratis setiap sekitar 45 detik</span>
+              <span className="image-status">Pilih rasio dan gaya, lalu buat gambar.</span>
               <button className="image-generate" onClick={generateImage} disabled={imageLoading || !imagePrompt.trim()}>
                 {imageLoading ? 'Sedang membuat gambar...' : '✧ Buat Gambar'}
               </button>
@@ -301,7 +341,7 @@ export default function Home() {
             {imageModelInfo && <p className="image-status">{imageModelInfo}</p>}
             {imageError && <p className="image-error">{imageError}</p>}
             {imageUrls.length > 0 && <div className="image-gallery">{imageUrls.map((url, index) => <div className="image-result" key={url}><img src={url} alt={`Hasil gambar AI ${index + 1}`} /><a href={url} target="_blank" rel="noreferrer">Buka gambar {index + 1} ukuran penuh</a></div>)}</div>}
-            <p className="image-note">Menggunakan AI Horde komunitas gratis. Kecepatan dan ketersediaan bergantung pada antrean GPU.</p>
+            <p className="image-note">Menggunakan Pollinations AI. Layanan gratis dapat memiliki batas penggunaan dan ketersediaan yang berubah.</p>
           </div>
         ) : (
           <div className="coming">
@@ -612,6 +652,9 @@ export default function Home() {
         .image-studio h1 span { color: #e69b75; }
         .image-studio > p { color: #999; line-height: 1.7; font-size: 14px; }
         .image-prompt { width: 100%; margin-top: 24px; padding: 16px; color: white; background: #1d1d1d; border: 1px solid #494039; border-radius: 12px; outline: none; resize: vertical; line-height: 1.6; }
+        .image-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+        .image-options label { display: flex; flex-direction: column; gap: 8px; color: #bbb; font-size: 12px; font-weight: 700; }
+        .image-options select { width: 100%; min-width: 0; padding: 13px 11px; border: 1px solid #494039; border-radius: 10px; color: white; background: #1d1d1d; outline: none; }
         .image-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
         .image-controls label { color: #bbb; font-size: 13px; }
         .image-controls select { padding: 12px; border: 1px solid #494039; border-radius: 9px; color: white; background: #1d1d1d; }
@@ -621,7 +664,7 @@ export default function Home() {
         .image-error { color: #ff9b9b !important; }
         .image-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 25px; }
         .image-result { min-width: 0; }
-        .image-result img { display: block; width: 100%; max-width: 512px; border-radius: 12px; border: 1px solid #393939; }
+        .image-result img { display: block; width: 100%; max-width: 512px; object-fit: contain; border-radius: 12px; border: 1px solid #393939; }
         .image-result a { display: inline-block; margin-top: 10px; color: #e69b75; font-size: 13px; }
 
         .overlay { display: none; }
@@ -666,6 +709,10 @@ export default function Home() {
           .composer-wrap { width: calc(100% - 24px); }
           .composer-bottom span { max-width: 230px; line-height: 1.5; }
           .coming { padding: 20px; }
+          .image-studio { width: calc(100% - 28px); padding: 30px 0; }
+          .image-options { grid-template-columns: 1fr; }
+          .image-controls { align-items: stretch; flex-direction: column; }
+          .image-generate { width: 100%; }
         }
       `}</style>
     </main>
