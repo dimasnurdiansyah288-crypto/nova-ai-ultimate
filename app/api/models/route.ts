@@ -10,8 +10,8 @@ const CATALOGS: Record<string, string> = {
   speech: "/audio/speech/models",
   transcription: "/audio/transcriptions/models",
   audio: "/models?output_modalities=audio&limit=1000",
-  embeddings: "/embeddings/models",
-  rerank: "/rerank/models",
+  embeddings: "/models?output_modalities=embeddings&limit=1000",
+  rerank: "/models?output_modalities=rerank&limit=1000",
   decisions: "/models?output_modalities=decisions&limit=1000",
   all: "/models?output_modalities=all&limit=1000"
 };
