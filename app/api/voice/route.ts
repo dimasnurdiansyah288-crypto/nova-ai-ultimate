@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireNOVAAuth } from "../_lib/auth";
 import { guardRequest } from "../_lib/guard";
 
 export const runtime = "nodejs";
@@ -6,6 +7,8 @@ export const maxDuration = 60;
 const BASE = "https://queue.fal.run/fal-ai/minimax/speech-02-hd";
 
 export async function GET(req: NextRequest) {
+  const denied = requireNOVAAuth(req);
+  if (denied) return denied;
   const blocked = guardRequest(req, "voice-status", 60, 60_000, 8 * 1024);
   if (blocked) return blocked;
   const key = process.env.FAL_KEY;
@@ -26,6 +29,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const denied = requireNOVAAuth(req);
+  if (denied) return denied;
   const blocked = guardRequest(req, "voice", 5, 60_000, 64 * 1024);
   if (blocked) return blocked;
   try {
