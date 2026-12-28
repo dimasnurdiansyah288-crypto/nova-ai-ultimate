@@ -48,7 +48,7 @@ export default function Home() {
   const [chatModels, setChatModels] = useState<Array<{id:string;name:string;isFree:boolean;provider:string}>>([]);
   const [chatModel, setChatModel] = useState('openrouter/free');
   const [chatCostConfirmed, setChatCostConfirmed] = useState(false);
-  const selectedChatModelIsFree = chatModels.find((model) => model.id === chatModel)?.isFree === true;
+  const selectedChatModelIsFree = chatModel === 'openrouter/free' || chatModels.find((model) => model.id === chatModel)?.isFree === true;
   const chatNeedsCostConfirmation = provider !== 'auto' && (provider !== 'openrouter' || !selectedChatModelIsFree);
   const [message, setMessage] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
