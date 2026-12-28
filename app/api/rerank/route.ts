@@ -16,6 +16,7 @@ export async function POST(req: NextRequest) {
     if (typeof body.query !== "string" || !body.query.trim() || body.query.length > 8000 || !Array.isArray(body.documents) || body.documents.length === 0 || body.documents.length > 100 || body.documents.some((d: unknown) => typeof d !== "string" || d.length > 12000)) return NextResponse.json({ error: "Isi query dan daftar documents wajib diisi." }, { status: 400 });
     const topN = body.top_n === undefined ? undefined : Number(body.top_n);
     if (topN !== undefined && (!Number.isInteger(topN) || topN < 1 || topN > body.documents.length)) return NextResponse.json({ error: "top_n harus bilangan bulat antara 1 dan jumlah dokumen." }, { status: 400 });
+    return NextResponse.json({ error: "Reranking cloud dinonaktifkan sampai tersedia model gratis dengan harga nol yang terverifikasi." }, { status: 503 });
     const key = process.env.OPENROUTER_API_KEY;
     if (!key) return NextResponse.json({ error: "OPENROUTER_API_KEY belum dipasang di Vercel." }, { status: 503 });
     const response = await fetch("https://openrouter.ai/api/v1/rerank", {
