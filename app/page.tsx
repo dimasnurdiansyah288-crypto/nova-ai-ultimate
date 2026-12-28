@@ -23,7 +23,7 @@ export default function Home() {
         headers:{'Content-Type':'application/json'},
         body:JSON.stringify({
           provider,
-          model: provider === 'anthropic' ? 'claude-sonnet-4-20250514' : provider === 'openai' ? 'gpt-4.1' : 'gemini-2.5-flash',
+          model: provider === 'anthropic' ? 'claude-sonnet-4-20250514' : provider === 'openai' ? 'gpt-4.1' : 'gemini-3.5-flash-lite',
           messages:next
         })
       });
