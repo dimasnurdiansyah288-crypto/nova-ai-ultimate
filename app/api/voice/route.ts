@@ -45,10 +45,18 @@ export async function POST(req: NextRequest) {
       if (!key) return NextResponse.json({ error: "OPENROUTER_API_KEY belum dipasang di Vercel." }, { status: 503 });
       const model = typeof body.model === "string" && body.model.split("/").length === 2 && body.model.split("/").every((part: string) => /^[A-Za-z0-9._:-]+$/.test(part)) ? body.model : "";
       if (!model) return NextResponse.json({ error: "Pilih model suara OpenRouter yang valid." }, { status: 400 });
+      const modelInfoResponse = await fetch(`https://openrouter.ai/api/v1/audio/speech/models/${model.split("/").map(encodeURIComponent).join("/")}`, {
+        headers: { Authorization: `Bearer ${key}` },
+        signal: AbortSignal.timeout(12000)
+      });
+      const modelInfo = modelInfoResponse.ok ? await modelInfoResponse.json() : null;
+      const speechParameters = modelInfo?.output_modalities?.find((item: any) => item?.type === "speech")?.supported_parameters || {};
+      const voiceValues = speechParameters?.voice?.values;
+      const voice = Array.isArray(voiceValues) && typeof voiceValues[0] === "string" ? voiceValues[0] : undefined;
       const response = await fetch("https://openrouter.ai/api/v1/audio/speech", {
         method: "POST",
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ model, input: text, response_format: "mp3" }),
+        body: JSON.stringify({ model, input: text, response_format: "mp3", ...(voice ? { voice } : {}) }),
         signal: AbortSignal.timeout(55000)
       });
       if (!response.ok) { const detail = await response.text(); return NextResponse.json({ error: detail.slice(0, 500) || "OpenRouter gagal membuat suara." }, { status: response.status }); }
