@@ -23,8 +23,8 @@ NOVA prioritizes free model options where available. Paid operations must be cle
 Requirements: Node.js 20.9 or newer.
 
 1. Install dependencies: `npm install`
-2. Create `.env.local` from your local environment template, if available.
-3. Add provider keys only to `.env.local`; never commit that file.
+2. Copy `.env.example` to `.env.local`.
+3. Add provider keys and `NOVA_ACCESS_PASSWORD` only to `.env.local`; never commit that file.
 4. Start the development server: `npm run dev`
 5. Open `http://localhost:3000`.
 
@@ -48,13 +48,13 @@ Protected generation endpoints require a signed, HttpOnly, SameSite=Lax session 
 
 - Build: `npm run build`
 - API smoke tests against a running NOVA server: `npm run test:smoke`
-- The smoke tests validate the status endpoint and basic invalid-input responses. They do not call paid model-generation endpoints.
+- The smoke tests validate service status, authentication status, protected route gates, and cross-site origin rejection. They do not call paid model-generation endpoints.
 
 GitHub Actions runs the build and smoke checks on pushes and pull requests to `main`.
 
 ## Roadmap
 
-See [docs/NOVA_ROADMAP.md](docs/NOVA_ROADMAP.md) for the 100-feature roadmap and implementation status. Existing code is marked separately from partial and planned work.
+See [docs/NOVA_ROADMAP.md](docs/NOVA_ROADMAP.md) for the 100-feature roadmap and implementation status. See [docs/DEPLOYMENT_CHECKLIST.md](docs/DEPLOYMENT_CHECKLIST.md) for the required Vercel setup after the deployment quota resets. Existing code is marked separately from partial and planned work.
 
 ## Deployment note
 
