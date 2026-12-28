@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { guardRequest } from "../_lib/guard";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
 export async function POST(req: NextRequest) {
+  const blocked = guardRequest(req, "transcribe", 4, 60_000, 27 * 1024 * 1024);
+  if (blocked) return blocked;
   try {
     const key = process.env.OPENROUTER_API_KEY;
     if (!key) return NextResponse.json({ error: "OPENROUTER_API_KEY belum dipasang di Vercel." }, { status: 503 });
@@ -11,6 +14,7 @@ export async function POST(req: NextRequest) {
     const file = form.get("file");
     const model = String(form.get("model") || "");
     if (!(file instanceof File)) return NextResponse.json({ error: "Pilih file audio terlebih dahulu." }, { status: 400 });
+    if (file.size === 0) return NextResponse.json({ error: "File audio kosong." }, { status: 400 });
     if (file.size > 25 * 1024 * 1024) return NextResponse.json({ error: "Ukuran audio maksimal 25 MB." }, { status: 413 });
     if (!/^[a-zA-Z0-9._:-]+\/[a-zA-Z0-9._:/-]+$/.test(model)) return NextResponse.json({ error: "Pilih model transkripsi yang valid." }, { status: 400 });
     const upstream = new FormData();
