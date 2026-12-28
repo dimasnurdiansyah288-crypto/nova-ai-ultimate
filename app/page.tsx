@@ -37,6 +37,12 @@ const menu = [
 ];
 
 export default function Home() {
+  const [authChecked, setAuthChecked] = useState(false);
+  const [authConfigured, setAuthConfigured] = useState(false);
+  const [authenticated, setAuthenticated] = useState(false);
+  const [accessPassword, setAccessPassword] = useState('');
+  const [authError, setAuthError] = useState('');
+  const [authLoading, setAuthLoading] = useState(false);
   const [active, setActive] = useState('chat');
   const [provider, setProvider] = useState<Provider>('auto');
   const [chatModels, setChatModels] = useState<Array<{id:string;name:string;isFree:boolean;provider:string}>>([]);
@@ -85,6 +91,10 @@ export default function Home() {
   const [transcriptionText, setTranscriptionText] = useState('');
   const [transcriptionLoading, setTranscriptionLoading] = useState(false);
   const [transcriptionError, setTranscriptionError] = useState('');
+
+  useEffect(() => {
+    fetch('/api/auth/session').then((res) => res.json()).then((data) => { setAuthConfigured(Boolean(data.configured)); setAuthenticated(Boolean(data.authenticated)); }).catch(() => setAuthError('Tidak dapat memeriksa sesi NOVA.')).finally(() => setAuthChecked(true));
+  }, []);
 
   useEffect(() => {
     try {
@@ -149,6 +159,18 @@ export default function Home() {
     } finally {
       setTranscriptionLoading(false);
     }
+  }
+
+  async function login() {
+    if (!accessPassword || authLoading) return;
+    setAuthLoading(true); setAuthError('');
+    try {
+      const response = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: accessPassword }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Gagal masuk ke NOVA.');
+      setAuthenticated(true); setAccessPassword('');
+    } catch (error) { setAuthError(error instanceof Error ? error.message : 'Gagal masuk ke NOVA.'); }
+    finally { setAuthLoading(false); }
   }
 
   async function sendMessage() {
@@ -291,6 +313,25 @@ export default function Home() {
 
   return (
     <main className="nova">
+      {(!authChecked || !authenticated) && (
+        <div className="auth-screen">
+          <div className="auth-panel">
+            <div className="brand-icon">✳</div>
+            <h1>NOVA <span>AI</span></h1>
+            {!authChecked ? <p>Memeriksa sesi keamanan...</p> : !authConfigured ? (
+              <p className="auth-error">Akses belum diaktifkan. Tambahkan <b>NOVA_ACCESS_PASSWORD</b> di Vercel Environment Variables. Gunakan kata sandi minimal 16 karakter, lalu deploy ulang.</p>
+            ) : (
+              <form onSubmit={(event) => { event.preventDefault(); void login(); }}>
+                <p>Masukkan kata sandi untuk membuka NOVA AI.</p>
+                <input type="password" autoComplete="current-password" value={accessPassword} onChange={(event) => setAccessPassword(event.target.value)} placeholder="Kata sandi NOVA" />
+                {authError && <p className="auth-error">{authError}</p>}
+                <button type="submit" disabled={authLoading || !accessPassword}>{authLoading ? 'Memeriksa...' : 'Masuk ke NOVA'}</button>
+              </form>
+            )}
+            {authConfigured && authError && <p className="auth-error">{authError}</p>}
+          </div>
+        </div>
+      )}
       <aside className={`sidebar ${sidebar ? 'show' : ''}`}>
         <div className="brand">
           <span className="brand-icon">✳</span>
@@ -637,6 +678,16 @@ export default function Home() {
         body { margin: 0; background: #101010; }
         button, textarea, select { font: inherit; }
         button { cursor: pointer; }
+        .auth-screen { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 22px; background: #090909; }
+        .auth-panel { width: 100%; max-width: 380px; padding: 28px; border: 1px solid #494039; border-radius: 18px; background: #171717; text-align: center; }
+        .auth-panel .brand-icon { color: #e69b75; font-size: 42px; }
+        .auth-panel h1 { margin: 10px 0; font-size: 30px; }
+        .auth-panel h1 span { color: #e69b75; }
+        .auth-panel p { color: #aaa; font-size: 13px; line-height: 1.6; }
+        .auth-panel input { width: 100%; margin: 14px 0; padding: 13px; color: white; background: #222; border: 1px solid #494039; border-radius: 9px; }
+        .auth-panel button { width: 100%; padding: 13px; border: 0; border-radius: 9px; background: #e69b75; color: #171310; font-weight: 700; }
+        .auth-panel button:disabled { opacity: .5; }
+        .auth-panel .auth-error { color: #ff9b9b; }
         .nova {
           min-height: 100dvh;
           display: flex;
