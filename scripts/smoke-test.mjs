@@ -75,6 +75,8 @@ await check("rerank rejects invalid model", "/api/rerank", post({ model: "invali
 await check("video status rejects invalid job ID", "/api/video?requestId=x", { headers: authHeaders }, 400);
 await check("voice status rejects invalid job ID", "/api/voice?requestId=x", { headers: authHeaders }, 400);
 
+await check("image rate limit request two", "/api/image", post({ prompt: "" }), 400);
+await check("image rate limit request three", "/api/image", post({ prompt: "" }), 400);
 await check("image rate limit blocks excess requests", "/api/image", post({ prompt: "" }), 429);
 
 await check("logout clears session", "/api/auth/logout", { method: "POST", headers: authHeaders }, 200, (body) => {
