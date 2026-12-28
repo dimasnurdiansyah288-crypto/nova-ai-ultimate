@@ -1,74 +1,599 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+
+type Message = {
+  role: 'user' | 'assistant';
+  content: string;
+};
+
+type Provider = 'anthropic' | 'openai' | 'google';
+
+const providers: Record<Provider, { name: string; model: string }> = {
+  anthropic: {
+    name: 'Claude AI',
+    model: 'claude-sonnet-4-20250514',
+  },
+  openai: {
+    name: 'ChatGPT',
+    model: 'gpt-4.1',
+  },
+  google: {
+    name: 'Gemini',
+    model: 'gemini-3.5-flash-lite',
+  },
+};
+
+const menu = [
+  { id: 'chat', icon: '✳', name: 'AI Chat' },
+  { id: 'image', icon: '▧', name: 'AI Image' },
+  { id: 'video', icon: '▷', name: 'AI Video' },
+  { id: 'voice', icon: '♫', name: 'AI Voice' },
+];
 
 export default function Home() {
+  const [active, setActive] = useState('chat');
+  const [provider, setProvider] = useState<Provider>('google');
   const [message, setMessage] = useState('');
-  const [messages, setMessages] = useState<{role:string,content:string}[]>([]);
-  const [provider, setProvider] = useState('anthropic');
+  const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
+  const [sidebar, setSidebar] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('nova-chat');
+      if (saved) setMessages(JSON.parse(saved));
+    } catch {
+      localStorage.removeItem('nova-chat');
+    }
+  }, []);
+
+  useEffect(() => {
+    localStorage.setItem('nova-chat', JSON.stringify(messages));
+  }, [messages]);
 
   async function sendMessage() {
     if (!message.trim() || loading) return;
-    const text = message;
-    const next = [...messages, {role:'user',content:text}];
+
+    const userMessage: Message = {
+      role: 'user',
+      content: message.trim(),
+    };
+
+    const next = [...messages, userMessage];
+
     setMessages(next);
     setMessage('');
     setLoading(true);
 
     try {
       const response = await fetch('/api/chat', {
-        method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
           provider,
-          model: provider === 'anthropic' ? 'claude-sonnet-4-20250514' : provider === 'openai' ? 'gpt-4.1' : 'gemini-3.5-flash-lite',
-          messages:next
-        })
+          model: providers[provider].model,
+          messages: next,
+        }),
       });
+
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error);
-      setMessages([...next,{role:'assistant',content:data.text}]);
+
+      if (!response.ok) {
+        throw new Error(data.error || 'AI gagal memberikan jawaban.');
+      }
+
+      setMessages([
+        ...next,
+        { role: 'assistant', content: data.text || 'Tidak ada jawaban.' },
+      ]);
     } catch (error) {
-      setMessages([...next,{role:'assistant',content:'Terjadi kesalahan: '+(error instanceof Error ? error.message : 'Coba lagi.')}]);
+      setMessages([
+        ...next,
+        {
+          role: 'assistant',
+          content:
+            'Terjadi kesalahan: ' +
+            (error instanceof Error ? error.message : 'Silakan coba lagi.'),
+        },
+      ]);
     } finally {
       setLoading(false);
     }
   }
 
+  function newChat() {
+    if (loading) return;
+    setMessages([]);
+    setMessage('');
+  }
+
+  const currentMenu = menu.find((item) => item.id === active);
+
   return (
-    <main style={{background:'#171717',color:'#eee',minHeight:'100vh',display:'flex',fontFamily:'Arial'}}>
-      <aside style={{width:220,padding:20,background:'#202020'}}>
-        <h2 style={{color:'#d97757'}}>✳ NOVA AI</h2>
-        <button onClick={()=>setMessages([])} style={{width:'100%',padding:12,background:'#333',color:'white',border:0,borderRadius:8}}>＋ New Chat</button>
-        <p style={{color:'#999',marginTop:30}}>MULTI AI WORKSPACE</p>
+    <main className="nova">
+      <aside className={`sidebar ${sidebar ? 'show' : ''}`}>
+        <div className="brand">
+          <span className="brand-icon">✳</span>
+          <span>NOVA <b>AI</b></span>
+          <button className="close-menu" onClick={() => setSidebar(false)}>×</button>
+        </div>
+
+        <button className="new-chat" onClick={newChat}>
+          ＋ &nbsp; New Chat
+        </button>
+
+        <div className="menu-label">WORKSPACE</div>
+
+        {menu.map((item) => (
+          <button
+            key={item.id}
+            className={`menu-item ${active === item.id ? 'selected' : ''}`}
+            onClick={() => {
+              setActive(item.id);
+              setSidebar(false);
+            }}
+          >
+            <span>{item.icon}</span>
+            {item.name}
+            {item.id !== 'chat' && <small>NEW</small>}
+          </button>
+        ))}
+
+        <div className="sidebar-bottom">
+          <div className="profile">
+            <div className="avatar">N</div>
+            <div>
+              <b>NOVA Workspace</b>
+              <small>Personal AI Studio</small>
+            </div>
+          </div>
+        </div>
       </aside>
-      <section style={{flex:1,display:'flex',flexDirection:'column',alignItems:'center',padding:20}}>
-        <header style={{width:'100%',textAlign:'right'}}>
-          <select value={provider} onChange={e=>setProvider(e.target.value)} style={{padding:10,background:'#292929',color:'white',borderRadius:8}}>
-            <option value="anthropic">Claude AI</option>
-            <option value="openai">ChatGPT</option>
-            <option value="google">Gemini</option>
-          </select>
+
+      {sidebar && <div className="overlay" onClick={() => setSidebar(false)} />}
+
+      <section className="workspace">
+        <header className="topbar">
+          <button className="mobile-menu" onClick={() => setSidebar(true)}>☰</button>
+          <div className="top-title">
+            {currentMenu?.icon} &nbsp; {currentMenu?.name || 'NOVA AI'}
+          </div>
+
+          {active === 'chat' && (
+            <select
+              className="provider"
+              value={provider}
+              onChange={(e) => setProvider(e.target.value as Provider)}
+            >
+              <option value="google">Gemini</option>
+              <option value="anthropic">Claude AI</option>
+              <option value="openai">ChatGPT</option>
+            </select>
+          )}
         </header>
-        <div style={{width:'100%',maxWidth:750,flex:1,paddingTop:60}}>
-          {messages.length===0 ? <div style={{textAlign:'center',marginTop:100}}>
-            <h1>Apa yang ingin kamu<br/>jelajahi hari ini?</h1>
-            <p style={{color:'#999'}}>Satu ruang kerja untuk semua kebutuhan AI.</p>
-          </div> : messages.map((m,i)=><div key={i} style={{padding:15,margin:'15px 0',background:'#252525',borderRadius:12}}>
-            <b style={{color:'#d97757'}}>{m.role==='user'?'Kamu':'NOVA AI'}</b>
-            <p style={{whiteSpace:'pre-wrap',lineHeight:1.7}}>{m.content}</p>
-          </div>)}
-          {loading && <p style={{color:'#d97757'}}>NOVA sedang berpikir...</p>}
-        </div>
-        <div style={{width:'100%',maxWidth:750,background:'#292929',padding:12,borderRadius:14}}>
-          <textarea value={message} onChange={e=>setMessage(e.target.value)} placeholder="Kirim pesan ke NOVA AI..." style={{width:'100%',background:'transparent',color:'white',border:0,outline:0,resize:'vertical',minHeight:60}}/>
-          <button onClick={sendMessage} disabled={loading} style={{float:'right',padding:'10px 22px',background:'#d97757',color:'white',border:0,borderRadius:8}}>↑ Kirim</button>
-          <div style={{clear:'both'}}/>
-        </div>
-        <p style={{color:'#777',fontSize:11}}>NOVA AI dapat membuat kesalahan. Periksa informasi penting.</p>
+
+        {active === 'chat' ? (
+          <>
+            <div className="chat-area">
+              {messages.length === 0 ? (
+                <div className="welcome">
+                  <div className="welcome-symbol">✳</div>
+                  <div className="eyebrow">YOUR PERSONAL AI WORKSPACE</div>
+                  <h1>Halo, apa yang ingin<br />kamu <span>ciptakan?</span></h1>
+                  <p>Tempat untuk berpikir, berkarya, dan menjelajahi berbagai kemungkinan bersama AI.</p>
+
+                  <div className="suggestions">
+                    {[
+                      'Buatkan ide cerita yang menarik',
+                      'Bantu saya belajar sesuatu',
+                      'Buatkan konsep video animasi',
+                    ].map((item) => (
+                      <button key={item} onClick={() => setMessage(item)}>
+                        ✧ &nbsp; {item}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div className="messages">
+                  {messages.map((m, i) => (
+                    <div className={`message ${m.role}`} key={i}>
+                      <div className="message-avatar">
+                        {m.role === 'user' ? 'K' : '✳'}
+                      </div>
+                      <div className="message-content">
+                        <b>{m.role === 'user' ? 'Kamu' : providers[provider].name}</b>
+                        <p>{m.content}</p>
+                      </div>
+                    </div>
+                  ))}
+                  {loading && (
+                    <div className="thinking">
+                      <span className="dot" />
+                      NOVA sedang berpikir...
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="composer-wrap">
+              <div className="composer">
+                <textarea
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      sendMessage();
+                    }
+                  }}
+                  placeholder="Tanyakan apa saja kepada NOVA AI..."
+                  rows={2}
+                />
+                <div className="composer-bottom">
+                  <span>↵ Enter untuk mengirim · Shift + Enter untuk baris baru</span>
+                  <button
+                    className="send"
+                    onClick={sendMessage}
+                    disabled={loading || !message.trim()}
+                  >
+                    {loading ? '...' : '↑'}
+                  </button>
+                </div>
+              </div>
+              <p className="disclaimer">NOVA AI dapat membuat kesalahan. Periksa informasi penting.</p>
+            </div>
+          </>
+        ) : (
+          <div className="coming">
+            <div className="coming-icon">
+              {currentMenu?.icon}
+            </div>
+            <div className="eyebrow">NOVA CREATIVE STUDIO</div>
+            <h1>{currentMenu?.name}</h1>
+            <p>
+              Ruang untuk membuat karya menggunakan kecerdasan buatan.
+              Mesin generasi untuk fitur ini belum tersambung.
+            </p>
+            <div className="status">
+              <span /> MENUNGGU INTEGRASI MESIN AI
+            </div>
+            <button className="back-chat" onClick={() => setActive('chat')}>
+              Kembali ke AI Chat
+            </button>
+          </div>
+        )}
       </section>
+
+      <style jsx global>{`
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #101010; }
+        button, textarea, select { font: inherit; }
+        button { cursor: pointer; }
+        .nova {
+          min-height: 100dvh;
+          display: flex;
+          background: #101010;
+          color: #f4f1ed;
+          font-family: Arial, sans-serif;
+        }
+        .sidebar {
+          width: 250px;
+          flex-shrink: 0;
+          background: #151515;
+          border-right: 1px solid #292929;
+          padding: 23px 16px;
+          display: flex;
+          flex-direction: column;
+          z-index: 5;
+        }
+        .brand {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          font-size: 21px;
+          font-weight: 800;
+          letter-spacing: 1px;
+          padding: 4px 8px 30px;
+        }
+        .brand-icon { color: #e69b75; font-size: 27px; }
+        .brand b { color: #e69b75; }
+        .close-menu, .mobile-menu { display: none; }
+        .new-chat {
+          width: 100%;
+          padding: 13px;
+          background: #e69b75;
+          color: #171310;
+          border: 0;
+          border-radius: 9px;
+          font-weight: 700;
+          text-align: left;
+        }
+        .menu-label {
+          color: #777;
+          font-size: 10px;
+          letter-spacing: 1.6px;
+          margin: 34px 10px 12px;
+        }
+        .menu-item {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          width: 100%;
+          color: #aaa;
+          background: transparent;
+          border: 0;
+          border-radius: 8px;
+          text-align: left;
+          padding: 13px 12px;
+          margin-bottom: 5px;
+        }
+        .menu-item.selected {
+          color: #f4c0a3;
+          background: #29221e;
+        }
+        .menu-item span { font-size: 18px; }
+        .menu-item small {
+          margin-left: auto;
+          font-size: 9px;
+          color: #d69a79;
+        }
+        .sidebar-bottom { margin-top: auto; }
+        .profile {
+          border-top: 1px solid #292929;
+          padding: 18px 4px 0;
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          font-size: 12px;
+        }
+        .avatar {
+          width: 35px;
+          height: 35px;
+          display: grid;
+          place-items: center;
+          border-radius: 50%;
+          background: #3b2c25;
+          color: #f0b18e;
+        }
+        .profile small { display: block; color: #888; margin-top: 5px; }
+        .workspace {
+          min-width: 0;
+          flex: 1;
+          display: flex;
+          flex-direction: column;
+          min-height: 100dvh;
+        }
+        .topbar {
+          height: 67px;
+          border-bottom: 1px solid #292929;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 0 28px;
+        }
+        .top-title { font-size: 14px; font-weight: 700; }
+        .provider {
+          background: #202020;
+          color: white;
+          border: 1px solid #383838;
+          border-radius: 8px;
+          padding: 10px 13px;
+          outline: none;
+        }
+        .chat-area {
+          width: 100%;
+          max-width: 900px;
+          flex: 1;
+          margin: 0 auto;
+          padding: 30px 35px;
+          overflow-y: auto;
+        }
+        .welcome {
+          text-align: center;
+          padding-top: clamp(50px, 12vh, 130px);
+        }
+        .welcome-symbol {
+          font-size: 45px;
+          color: #e69b75;
+          margin-bottom: 20px;
+        }
+        .eyebrow {
+          color: #d69a79;
+          font-size: 10px;
+          font-weight: 700;
+          letter-spacing: 2px;
+        }
+        .welcome h1, .coming h1 {
+          font-size: clamp(34px, 5vw, 52px);
+          line-height: 1.15;
+          letter-spacing: -2px;
+          margin: 20px 0 14px;
+        }
+        .welcome h1 span { color: #e69b75; }
+        .welcome > p, .coming > p {
+          max-width: 480px;
+          margin: 0 auto;
+          color: #929292;
+          font-size: 14px;
+          line-height: 1.8;
+        }
+        .suggestions {
+          display: flex;
+          flex-wrap: wrap;
+          justify-content: center;
+          gap: 9px;
+          margin-top: 35px;
+        }
+        .suggestions button {
+          color: #c6bdb7;
+          background: #1b1b1b;
+          border: 1px solid #333;
+          padding: 11px 13px;
+          border-radius: 20px;
+          font-size: 11px;
+        }
+        .suggestions button:hover { border-color: #d69a79; }
+        .messages { display: flex; flex-direction: column; gap: 28px; padding-bottom: 30px; }
+        .message { display: flex; gap: 13px; align-items: flex-start; }
+        .message-avatar {
+          width: 34px;
+          height: 34px;
+          flex-shrink: 0;
+          display: grid;
+          place-items: center;
+          border-radius: 50%;
+          background: #30251f;
+          color: #e69b75;
+        }
+        .message.user .message-avatar { background: #292929; color: white; }
+        .message-content { min-width: 0; flex: 1; }
+        .message-content b { font-size: 12px; color: #e7b398; }
+        .message-content p {
+          white-space: pre-wrap;
+          overflow-wrap: anywhere;
+          color: #e0dedb;
+          font-size: 14px;
+          line-height: 1.8;
+          margin: 8px 0 0;
+        }
+        .thinking { color: #d69a79; font-size: 12px; padding: 10px 45px; }
+        .dot {
+          display: inline-block;
+          width: 7px;
+          height: 7px;
+          background: #e69b75;
+          border-radius: 50%;
+          margin-right: 9px;
+          animation: pulse 1s infinite alternate;
+        }
+        @keyframes pulse { to { opacity: .2; } }
+        .composer-wrap {
+          width: calc(100% - 48px);
+          max-width: 820px;
+          margin: 0 auto;
+          padding-bottom: 15px;
+        }
+        .composer {
+          background: #1d1d1d;
+          border: 1px solid #3b332e;
+          border-radius: 15px;
+          padding: 14px;
+        }
+        .composer textarea {
+          display: block;
+          width: 100%;
+          min-height: 65px;
+          resize: vertical;
+          background: transparent;
+          border: 0;
+          outline: none;
+          color: white;
+          font-size: 14px;
+          line-height: 1.6;
+        }
+        .composer textarea::placeholder { color: #777; }
+        .composer-bottom {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          color: #777;
+          font-size: 10px;
+          gap: 10px;
+        }
+        .send {
+          width: 38px;
+          height: 38px;
+          border: 0;
+          border-radius: 10px;
+          background: #e69b75;
+          color: #171310;
+          font-size: 22px;
+          font-weight: bold;
+        }
+        .send:disabled { opacity: .4; cursor: not-allowed; }
+        .disclaimer { text-align: center; color: #666; font-size: 10px; margin: 12px 0 0; }
+        .coming {
+          margin: auto;
+          text-align: center;
+          padding: 30px;
+          max-width: 550px;
+        }
+        .coming-icon { font-size: 60px; color: #e69b75; margin-bottom: 20px; }
+        .status {
+          display: inline-block;
+          margin-top: 27px;
+          padding: 10px 13px;
+          border: 1px solid #494035;
+          border-radius: 30px;
+          color: #d8a17f;
+          font-size: 10px;
+          letter-spacing: 1px;
+        }
+        .status span {
+          display: inline-block;
+          width: 7px;
+          height: 7px;
+          background: #d8a17f;
+          border-radius: 50%;
+          margin-right: 8px;
+        }
+        .back-chat {
+          display: block;
+          margin: 25px auto 0;
+          padding: 12px 18px;
+          background: #e69b75;
+          border: 0;
+          border-radius: 8px;
+          font-weight: bold;
+        }
+        .overlay { display: none; }
+        @media(max-width:700px) {
+          .sidebar {
+            position: fixed;
+            inset: 0 auto 0 0;
+            width: 270px;
+            transform: translateX(-100%);
+            transition: transform .2s;
+          }
+          .sidebar.show { transform: translateX(0); }
+          .close-menu {
+            display: block;
+            margin-left: auto;
+            background: transparent;
+            border: 0;
+            color: white;
+            font-size: 25px;
+          }
+          .overlay {
+            display: block;
+            position: fixed;
+            inset: 0;
+            background: #0009;
+            z-index: 4;
+          }
+          .mobile-menu {
+            display: block;
+            background: transparent;
+            color: white;
+            border: 0;
+            font-size: 20px;
+            padding: 5px;
+          }
+          .topbar { padding: 0 14px; height: 60px; }
+          .top-title { margin-right: auto; margin-left: 13px; }
+          .chat-area { padding: 20px 17px; }
+          .welcome { padding-top: 65px; }
+          .welcome h1 { font-size: 37px; }
+          .suggestions { flex-direction: column; align-items: stretch; }
+          .composer-wrap { width: calc(100% - 24px); }
+          .composer-bottom span { max-width: 230px; line-height: 1.5; }
+          .coming { padding: 20px; }
+        }
+      `}</style>
     </main>
   );
 }
