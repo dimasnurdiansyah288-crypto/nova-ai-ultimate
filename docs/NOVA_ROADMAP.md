@@ -9,7 +9,7 @@ This roadmap is the implementation source of truth for NOVA AI. The target is an
 - **Planned**: not implemented yet.
 - **Blocked**: depends on a provider, credentials, infrastructure, or deployment capacity.
 
-Free-first means prefer free/open models and local/browser capabilities, show cost/limits before paid operations, and never silently route a user to a paid provider.
+Free-only mode means only explicitly zero-priced models and no-charge public/browser capabilities may run. Paid and unverified-cost providers are blocked at the API, not merely hidden in the UI.
 
 ## Foundation — reliability, safety, and mobile UX
 
@@ -21,14 +21,14 @@ Free-first means prefer free/open models and local/browser capabilities, show co
 6. Server-side request validation — **Partial**: input limits and type checks exist; continue standardizing malformed-body handling.
 7. Rate limiting and abuse prevention — **Partial**: origin checks, payload caps, and per-instance limits; shared distributed limiter still needed.
 8. Per-provider timeout and retry policy — **Partial**.
-9. Cost/free-tier labels and paid-action confirmation — **Partial**: model pricing metadata exists; add confirmation UX.
+9. Free-only cost protection — **Existing**: paid/unverified providers are blocked server-side; model catalogs require explicit zero input and output pricing.
 10. Mobile-first accessibility and performance checks — **Partial**.
 
 ## Chat and model intelligence
 
-11. Multi-provider chat — **Existing**: Google, Anthropic, OpenAI, OpenRouter; NOVA Auto is restricted to the OpenRouter free router.
+11. Free-only chat — **Existing**: NOVA Auto uses only OpenRouter Free Router; paid provider routes are blocked.
 12. Live model catalog — **Existing**: `/api/models`.
-13. NOVA Auto provider fallback — **Partial**: free-only OpenRouter route; paid fallback is intentionally disabled.
+13. NOVA Auto provider fallback — **Existing**: only OpenRouter Free Router; paid fallback is blocked.
 14. Selectable OpenRouter chat model — **Existing**.
 15. Model comparison side-by-side — **Planned**.
 16. AI response regenerate — **Planned**.
@@ -53,7 +53,7 @@ Free-first means prefer free/open models and local/browser capabilities, show co
 ## Image Studio
 
 31. Text-to-image workspace — **Existing**.
-32. Multiple image provider adapters — **Existing**.
+32. Multiple image provider adapters — **Existing in code, but paid adapters are disabled in free-only mode; Pollinations is the only active public option.**
 33. Live image model catalog — **Existing**.
 34. Aspect-ratio selection — **Existing**.
 35. Style and mood controls — **Existing**.
@@ -65,7 +65,7 @@ Free-first means prefer free/open models and local/browser capabilities, show co
 
 ## Video Studio
 
-41. Text-to-video workspace — **Existing**.
+41. Text-to-video workspace — **UI retained; generation blocked until a verifiably free engine is available.**
 42. Queue/status polling — **Existing**.
 43. Live video model catalog — **Existing**.
 44. Image-to-video — **Planned**.
@@ -78,8 +78,8 @@ Free-first means prefer free/open models and local/browser capabilities, show co
 
 ## Voice and audio
 
-51. Text-to-speech workspace — **Existing**.
-52. Speech-to-text/transcription — **Existing**.
+51. Text-to-speech workspace — **UI retained; cloud generation blocked until a verifiably free engine is available.**
+52. Speech-to-text/transcription — **UI retained; cloud transcription blocked until a verifiably free engine is available.**
 53. Live speech/transcription catalogs — **Existing**.
 54. Voice selection and speech settings — **Partial**.
 55. Audio upload validation — **Partial**.
@@ -98,8 +98,8 @@ Free-first means prefer free/open models and local/browser capabilities, show co
 65. Document summarization — **Planned**.
 66. OCR for scanned documents — **Planned**.
 67. Knowledge base per workspace — **Planned**.
-68. Embeddings API — **Existing**: `/api/embeddings`.
-69. Reranking API — **Existing**: `/api/rerank`.
+68. Embeddings API — **Route retained but cloud requests blocked in free-only mode until zero pricing is verified.**
+69. Reranking API — **Route retained but cloud requests blocked in free-only mode until zero pricing is verified.**
 70. Source citations for retrieved documents — **Planned**.
 
 ## Search, research, and learning
@@ -154,6 +154,8 @@ Free-first means prefer free/open models and local/browser capabilities, show co
 
 - Do not claim a model is free solely because it appears in a catalog; confirm pricing metadata and account eligibility.
 - Never silently fall back from a free choice to a paid provider.
+- Block paid and unknown-cost API routes server-side; hiding a control in the browser is not sufficient.
+- If no reliable free provider exists for a feature, show it as unavailable rather than make a paid request.
 - Do not run paid image/video/audio generation in automated tests.
 - Do not commit API keys, cookies, user uploads, or generated private content.
 - A GitHub commit is not a successful deployment. Confirm the hosting provider's build and deployment status separately.
