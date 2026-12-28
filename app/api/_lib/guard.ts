@@ -27,7 +27,7 @@ export function guardRequest(
     return NextResponse.json({ error: "Ukuran permintaan terlalu besar." }, { status: 413 });
   }
 
-  const forwarded = req.headers.get("x-vercel-forwarded-for") || req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim();
+  const forwarded = req.headers.get("x-vercel-forwarded-for") || req.headers.get("x-forwarded-for")?.split(",").slice(-1)[0]?.trim();
   const ip = forwarded || req.headers.get("x-real-ip") || "unknown";
   const key = scope + ":" + ip;
   const now = Date.now();
