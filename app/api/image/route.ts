@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { guardRequest } from "../_lib/guard";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -209,6 +210,8 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const blocked = guardRequest(req, "image", 3, 60_000, 32 * 1024);
+  if (blocked) return blocked;
   try {
     const body = await req.json();
     const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
@@ -225,13 +228,8 @@ export async function POST(req: NextRequest) {
 
     const available = configuredEngines();
     const order: Exclude<Engine, "auto" | "openrouter">[] = requested === "auto"
-      ? (["fal", "replicate", "openai", "google"] as const).filter((name) => available[name])
+      ? ["pollinations"]
       : [requested as Exclude<Engine, "auto" | "openrouter">];
-    if (requested === "auto" && order.length === 0) {
-      return NextResponse.json({
-        error: "Belum ada mesin gambar berbayar yang dikonfigurasi. Tambahkan FAL_KEY, REPLICATE_API_TOKEN, atau OPENAI_API_KEY di Vercel."
-      }, { status: 503 });
-    }
     if (requested !== "auto" && requested !== "pollinations" && !available[requested]) {
       return NextResponse.json({ error: `Mesin ${requested} belum dikonfigurasi. Tambahkan API key-nya di Vercel Environment Variables.` }, { status: 503 });
     }
@@ -249,7 +247,7 @@ export async function POST(req: NextRequest) {
         const result = await GENERATORS[engine](finalPrompt, ratio);
         return NextResponse.json({
           images: [result.url], model: result.model, engine, ratio, style,
-          note: `Dihasilkan melalui NOVA Image API menggunakan ${result.model}. Biaya dan kuota mengikuti penyedia mesin tersebut.`
+          note: requested === "auto" ? "Mode Auto memakai Pollinations sebagai opsi publik tanpa API key; ketersediaan dan batas layanan pihak ketiga dapat berubah." : `Dihasilkan melalui NOVA Image API menggunakan ${result.model}. Biaya dan kuota mengikuti penyedia mesin tersebut.`
         });
       } catch (error) {
         failures.push(`${engine}: ${error instanceof Error ? error.message : "gagal"}`);
