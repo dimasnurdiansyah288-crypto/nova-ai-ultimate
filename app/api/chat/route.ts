@@ -3,15 +3,16 @@ import { NextRequest, NextResponse } from "next/server";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-type ChatProvider = "anthropic" | "openai" | "google";
+type ChatProvider = "anthropic" | "openai" | "google" | "openrouter";
 const MODELS: Record<ChatProvider, string> = {
   anthropic: "claude-sonnet-4-20250514",
   openai: "gpt-4.1",
-  google: "gemini-3.5-flash-lite"
+  google: "gemini-3.5-flash-lite",
+  openrouter: "openrouter/free"
 };
 
 function available(provider: ChatProvider) {
-  return Boolean(process.env[provider === "anthropic" ? "ANTHROPIC_API_KEY" : provider === "openai" ? "OPENAI_API_KEY" : "GOOGLE_API_KEY"]);
+  return Boolean(process.env[provider === "anthropic" ? "ANTHROPIC_API_KEY" : provider === "openai" ? "OPENAI_API_KEY" : provider === "google" ? "GOOGLE_API_KEY" : "OPENROUTER_API_KEY"]);
 }
 
 async function callAnthropic(messages: any[]) {
@@ -45,6 +46,20 @@ async function callOpenAI(messages: any[]) {
   return text;
 }
 
+async function callOpenRouter(messages: any[], model: string) {
+  const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`, "HTTP-Referer": process.env.NEXT_PUBLIC_APP_URL || "https://nova-ai-ultimate-6ox2.vercel.app", "X-Title": "NOVA AI" },
+    body: JSON.stringify({ model, messages: messages.map((m) => ({ role: m.role, content: m.content })), max_tokens: 4096 }),
+    signal: AbortSignal.timeout(55000)
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data?.error?.message || `OpenRouter API gagal (${response.status}).`);
+  const text = data.choices?.[0]?.message?.content;
+  if (typeof text !== "string" || !text.trim()) throw new Error("Model OpenRouter tidak mengembalikan teks.");
+  return text;
+}
+
 async function callGoogle(messages: any[]) {
   const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODELS.google}:generateContent?key=${encodeURIComponent(process.env.GOOGLE_API_KEY!)}`, {
     method: "POST",
@@ -61,14 +76,14 @@ async function callGoogle(messages: any[]) {
   return text;
 }
 
-const CALLS: Record<ChatProvider, (messages: any[]) => Promise<string>> = {
+const CALLS: Record<Exclude<ChatProvider, "openrouter">, (messages: any[]) => Promise<string>> = {
   anthropic: callAnthropic, openai: callOpenAI, google: callGoogle
 };
 
 export async function GET() {
   return NextResponse.json({
     service: "NOVA Chat API",
-    providers: { anthropic: available("anthropic"), openai: available("openai"), google: available("google") },
+    providers: { anthropic: available("anthropic"), openai: available("openai"), google: available("google"), openrouter: available("openrouter") },
     default: "auto"
   });
 }
@@ -86,12 +101,12 @@ export async function POST(req: NextRequest) {
     if (!safeMessages.length) return NextResponse.json({ error: "Isi pesan tidak valid." }, { status: 400 });
 
     const requested = typeof body.provider === "string" ? body.provider : "auto";
-    const valid: ChatProvider[] = ["anthropic", "openai", "google"];
+    const valid: ChatProvider[] = ["anthropic", "openai", "google", "openrouter"];
     if (requested !== "auto" && !valid.includes(requested as ChatProvider)) return NextResponse.json({ error: "Provider chat tidak dikenal." }, { status: 400 });
     const order = requested === "auto"
-      ? valid.filter((provider) => available(provider))
+      ? (["anthropic", "openai", "google"] as ChatProvider[]).filter((provider) => available(provider))
       : [requested as ChatProvider];
-    if (!order.length) return NextResponse.json({ error: "Belum ada API key Chat yang dipasang. Tambahkan ANTHROPIC_API_KEY, OPENAI_API_KEY, atau GOOGLE_API_KEY di Vercel." }, { status: 503 });
+    if (!order.length) return NextResponse.json({ error: "Belum ada API key Chat yang dipasang. Tambahkan ANTHROPIC_API_KEY, OPENAI_API_KEY, GOOGLE_API_KEY, atau OPENROUTER_API_KEY di Vercel." }, { status: 503 });
 
     const errors: string[] = [];
     for (const provider of order) {
@@ -100,8 +115,9 @@ export async function POST(req: NextRequest) {
         continue;
       }
       try {
-        const text = await CALLS[provider](safeMessages);
-        return NextResponse.json({ text, provider, model: MODELS[provider], fallback: requested === "auto" && provider !== order[0] });
+        const selectedModel = provider === "openrouter" ? (typeof body.model === "string" && /^[a-zA-Z0-9._:-]+\/[a-zA-Z0-9._:/-]+$/.test(body.model) ? body.model : "openrouter/free") : MODELS[provider];
+        const text = provider === "openrouter" ? await callOpenRouter(safeMessages, selectedModel) : await CALLS[provider](safeMessages);
+        return NextResponse.json({ text, provider, model: selectedModel, fallback: requested === "auto" && provider !== order[0] });
       } catch (error) {
         errors.push(`${provider}: ${error instanceof Error ? error.message : "gagal"}`);
         if (requested !== "auto") break;
