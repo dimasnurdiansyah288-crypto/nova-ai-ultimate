@@ -39,6 +39,10 @@ export default function Home() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
   const [sidebar, setSidebar] = useState(false);
+  const [imagePrompt, setImagePrompt] = useState('');
+  const [imageUrl, setImageUrl] = useState('');
+  const [imageLoading, setImageLoading] = useState(false);
+  const [imageError, setImageError] = useState('');
 
   useEffect(() => {
     try {
@@ -100,6 +104,39 @@ export default function Home() {
       ]);
     } finally {
       setLoading(false);
+    }
+  }
+
+
+  async function generateImage() {
+    if (!imagePrompt.trim() || imageLoading) return;
+    setImageLoading(true);
+    setImageError('');
+    setImageUrl('');
+    try {
+      const start = await fetch('/api/image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prompt: imagePrompt.trim() }),
+      });
+      const started = await start.json();
+      if (!start.ok || !started.id) throw new Error(started.error || 'Tidak dapat memulai generasi gambar.');
+      for (let attempt = 0; attempt < 90; attempt++) {
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+        const checkResponse = await fetch('/api/image?id=' + encodeURIComponent(started.id), { cache: 'no-store' });
+        const check = await checkResponse.json();
+        if (!checkResponse.ok) throw new Error(check.error || 'Gagal memeriksa hasil gambar.');
+        if (check.faulted) throw new Error('Mesin gambar gagal menyelesaikan permintaan. Coba lagi.');
+        if (check.done && check.imageUrl) {
+          setImageUrl(check.imageUrl);
+          return;
+        }
+      }
+      throw new Error('Antrean terlalu lama. Coba lagi nanti.');
+    } catch (error) {
+      setImageError(error instanceof Error ? error.message : 'Terjadi kesalahan saat membuat gambar.');
+    } finally {
+      setImageLoading(false);
     }
   }
 
@@ -247,6 +284,26 @@ export default function Home() {
               <p className="disclaimer">NOVA AI dapat membuat kesalahan. Periksa informasi penting.</p>
             </div>
           </>
+        ) : active === 'image' ? (
+          <div className="image-studio">
+            <div className="eyebrow">NOVA CREATIVE STUDIO</div>
+            <h1>AI <span>Image</span></h1>
+            <p>Ubah ide menjadi gambar. Jelaskan gambar yang ingin kamu buat sedetail mungkin.</p>
+            <textarea
+              className="image-prompt"
+              value={imagePrompt}
+              onChange={(e) => setImagePrompt(e.target.value)}
+              placeholder="Contoh: seekor naga putih terbang di atas pegunungan bersalju, pencahayaan sinematik, detail realistis..."
+              rows={4}
+            />
+            <button className="image-generate" onClick={generateImage} disabled={imageLoading || !imagePrompt.trim()}>
+              {imageLoading ? 'Sedang membuat gambar...' : '✧ Buat Gambar'}
+            </button>
+            {imageLoading && <p className="image-status">Sedang mencari GPU yang tersedia. Waktu antrean dapat berubah-ubah.</p>}
+            {imageError && <p className="image-error">{imageError}</p>}
+            {imageUrl && <div className="image-result"><img src={imageUrl} alt="Hasil gambar AI" /><a href={imageUrl} target="_blank" rel="noreferrer">Buka gambar ukuran penuh</a></div>}
+            <p className="image-note">Menggunakan AI Horde komunitas gratis. Kecepatan dan ketersediaan bergantung pada antrean GPU.</p>
+          </div>
         ) : (
           <div className="coming">
             <div className="coming-icon">
@@ -550,6 +607,20 @@ export default function Home() {
           border-radius: 8px;
           font-weight: bold;
         }
+
+        .image-studio { width: calc(100% - 40px); max-width: 760px; margin: auto; padding: 55px 0; }
+        .image-studio h1 { font-size: clamp(36px, 6vw, 54px); margin: 14px 0; letter-spacing: -2px; }
+        .image-studio h1 span { color: #e69b75; }
+        .image-studio > p { color: #999; line-height: 1.7; font-size: 14px; }
+        .image-prompt { width: 100%; margin-top: 24px; padding: 16px; color: white; background: #1d1d1d; border: 1px solid #494039; border-radius: 12px; outline: none; resize: vertical; line-height: 1.6; }
+        .image-generate { display: block; margin-top: 14px; padding: 13px 20px; border: 0; border-radius: 9px; background: #e69b75; color: #171310; font-weight: 700; }
+        .image-generate:disabled { opacity: .5; cursor: not-allowed; }
+        .image-status, .image-note { color: #888; font-size: 12px; }
+        .image-error { color: #ff9b9b !important; }
+        .image-result { margin-top: 25px; }
+        .image-result img { display: block; width: 100%; max-width: 512px; border-radius: 12px; border: 1px solid #393939; }
+        .image-result a { display: inline-block; margin-top: 10px; color: #e69b75; font-size: 13px; }
+
         .overlay { display: none; }
         @media(max-width:700px) {
           .sidebar {
