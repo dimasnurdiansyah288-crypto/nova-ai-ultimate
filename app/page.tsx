@@ -58,9 +58,10 @@ export default function Home() {
   const [imageMood, setImageMood] = useState('cinematic');
   const [imageEngine, setImageEngine] = useState('auto');
   const [imageEngines, setImageEngines] = useState<Record<string, boolean>>({});
-  const [imageModels, setImageModels] = useState<Array<{id:string;name:string;isFree:boolean}>>([]);
+  const [imageModels, setImageModels] = useState<Array<{id:string;name:string;isFree:boolean;promptPrice:string|null;completionPrice:string|null}>>([]);
   const [imageModel, setImageModel] = useState('');
   const [imageModelInfo, setImageModelInfo] = useState('');
+  const [imageCostConfirmed, setImageCostConfirmed] = useState(false);
   const [imageLoading, setImageLoading] = useState(false);
   const [imageError, setImageError] = useState('');
   const [videoPrompt, setVideoPrompt] = useState('');
@@ -68,8 +69,9 @@ export default function Home() {
   const [videoUrl, setVideoUrl] = useState('');
   const [videoStatus, setVideoStatus] = useState('');
   const [videoError, setVideoError] = useState('');
+  const [videoCostConfirmed, setVideoCostConfirmed] = useState(false);
   const [videoLoading, setVideoLoading] = useState(false);
-  const [videoModels, setVideoModels] = useState<Array<{id:string;name:string}>>([]);
+  const [videoModels, setVideoModels] = useState<Array<{id:string;name:string;isFree:boolean}>>([]);
   const [videoModel, setVideoModel] = useState('');
   const [videoProvider, setVideoProvider] = useState('fal');
   const [voiceText, setVoiceText] = useState('');
@@ -77,15 +79,16 @@ export default function Home() {
   const [voiceUrl, setVoiceUrl] = useState('');
   const [voiceStatus, setVoiceStatus] = useState('');
   const [voiceError, setVoiceError] = useState('');
+  const [voiceCostConfirmed, setVoiceCostConfirmed] = useState(false);
   const [voiceLoading, setVoiceLoading] = useState(false);
-  const [voiceModels, setVoiceModels] = useState<Array<{id:string;name:string}>>([]);
+  const [voiceModels, setVoiceModels] = useState<Array<{id:string;name:string;isFree:boolean}>>([]);
   const [voiceModel, setVoiceModel] = useState('');
   const [voiceProvider, setVoiceProvider] = useState('fal');
   const [catalogModality, setCatalogModality] = useState('all');
   const [catalogModels, setCatalogModels] = useState<Array<{id:string;name:string;description:string;isFree:boolean;contextLength:number|null;inputModalities:string[];outputModalities:string[]}>>([]);
   const [catalogLoading, setCatalogLoading] = useState(false);
   const [catalogError, setCatalogError] = useState('');
-  const [transcriptionModels, setTranscriptionModels] = useState<Array<{id:string;name:string}>>([]);
+  const [transcriptionModels, setTranscriptionModels] = useState<Array<{id:string;name:string;isFree:boolean}>>([]);
   const [transcriptionModel, setTranscriptionModel] = useState('');
   const [audioFile, setAudioFile] = useState<File | null>(null);
   const [transcriptionText, setTranscriptionText] = useState('');
@@ -386,7 +389,7 @@ export default function Home() {
               value={provider}
               onChange={(e) => setProvider(e.target.value as Provider)}
             >
-              <option value="auto">NOVA Auto · otomatis</option>
+              <option value="auto">NOVA Auto · OpenRouter Free Router</option>
               <option value="google">Gemini</option>
               <option value="anthropic">Claude AI</option>
               <option value="openai">ChatGPT</option>
@@ -488,8 +491,8 @@ export default function Home() {
             />
             <div className="image-options">
               <label>Mesin AI
-                <select value={imageEngine} onChange={(e) => setImageEngine(e.target.value)} disabled={imageLoading}>
-                  <option value="auto">Otomatis · rekomendasi</option>
+                <select value={imageEngine} onChange={(e) => { setImageEngine(e.target.value); setImageCostConfirmed(false); }} disabled={imageLoading}>
+                  <option value="auto">Auto · Pollinations (tanpa fallback berbayar)</option>
                   <option value="fal" disabled={!imageEngines.fal}>FLUX Schnell · fal.ai {!imageEngines.fal ? '(API key belum dipasang)' : ''}</option>
                   <option value="replicate" disabled={!imageEngines.replicate}>FLUX Schnell · Replicate {!imageEngines.replicate ? '(API key belum dipasang)' : ''}</option>
                   <option value="openai" disabled={!imageEngines.openai}>GPT Image · OpenAI {!imageEngines.openai ? '(API key belum dipasang)' : ''}</option>
@@ -499,8 +502,8 @@ export default function Home() {
                 </select>
               </label>
               {imageEngine === 'openrouter' && <label>Model gambar
-                <select value={imageModel} onChange={(e) => setImageModel(e.target.value)} disabled={imageLoading}>
-                  {imageModels.map((model) => <option key={model.id} value={model.id}>{model.name}{model.isFree ? ' · FREE' : ''}</option>)}
+                <select value={imageModel} onChange={(e) => { setImageModel(e.target.value); setImageCostConfirmed(false); }} disabled={imageLoading}>
+                  {imageModels.map((model) => <option key={model.id} value={model.id}>{model.name}{model.isFree ? ' · FREE' : ' · berbayar/cek harga'}</option>)}
                 </select>
               </label>}
               <label>Rasio gambar
@@ -540,9 +543,10 @@ export default function Home() {
                 </select>
               </label>
             </div>
+            {imageEngine !== "auto" && imageEngine !== "pollinations" && <label className="cost-confirm"><input type="checkbox" checked={imageCostConfirmed} onChange={(e) => setImageCostConfirmed(e.target.checked)} /> Saya memahami mesin gambar yang dipilih dapat mengenakan biaya atau memakai kuota berbayar.</label>}
             <div className="image-controls">
               <span className="image-status">Pilih rasio dan gaya, lalu buat gambar.</span>
-              <button className="image-generate" onClick={generateImage} disabled={imageLoading || !imagePrompt.trim()}>
+              <button className="image-generate" onClick={generateImage} disabled={imageLoading || !imagePrompt.trim() || (imageEngine !== "auto" && imageEngine !== "pollinations" && !imageCostConfirmed)}>
                 {imageLoading ? 'Sedang membuat gambar...' : '✧ Buat Gambar'}
               </button>
             </div>
@@ -560,18 +564,19 @@ export default function Home() {
             <textarea className="image-prompt" value={videoPrompt} onChange={(e) => setVideoPrompt(e.target.value)} placeholder="Contoh: seekor naga putih terbang di atas pegunungan bersalju, kamera mengikuti dari belakang, gerakan sinematik..." rows={5} />
             <div className="image-options">
               <label>Mesin video
-                <select value={videoProvider} onChange={(e) => setVideoProvider(e.target.value)} disabled={videoLoading}>
-                  <option value="fal">Veo 3.1 Fast · fal.ai</option>
+                <select value={videoProvider} onChange={(e) => { setVideoProvider(e.target.value); setVideoCostConfirmed(false); }} disabled={videoLoading}>
+                  <option value="fal">Veo 3.1 Fast · fal.ai (berpotensi berbayar)</option>
                   <option value="openrouter">OpenRouter · Multi-model</option>
                 </select>
               </label>
               {videoProvider === 'openrouter' && <label>Model video
-                <select value={videoModel} onChange={(e) => setVideoModel(e.target.value)} disabled={videoLoading}>
-                  {videoModels.map((model) => <option key={model.id} value={model.id}>{model.name}</option>)}
+                <select value={videoModel} onChange={(e) => { setVideoModel(e.target.value); setVideoCostConfirmed(false); }} disabled={videoLoading}>
+                  {videoModels.map((model) => <option key={model.id} value={model.id}>{model.name}{model.isFree ? ' · FREE' : ' · berbayar/cek harga'}</option>)}
                 </select>
               </label>}
             </div>
-            <button className="image-generate" onClick={generateVideo} disabled={videoLoading || !videoPrompt.trim()}>{videoLoading ? 'Sedang membuat video...' : '✧ Buat Video'}</button>
+            <label className="cost-confirm"><input type="checkbox" checked={videoCostConfirmed} onChange={(e) => setVideoCostConfirmed(e.target.checked)} /> Saya memahami pembuatan video dapat dikenakan biaya/kuota oleh provider.</label>
+            <button className="image-generate" onClick={generateVideo} disabled={videoLoading || !videoPrompt.trim() || !videoCostConfirmed}>{videoLoading ? 'Sedang membuat video...' : '✧ Buat Video'}</button>
             {videoStatus && <p className="image-status">{videoStatus}</p>}
             {videoError && <p className="image-error">{videoError}</p>}
             {videoUrl && <div className="media-result"><video controls playsInline src={videoUrl} /><a href={videoUrl} target="_blank" rel="noreferrer">Buka video ukuran penuh</a></div>}
@@ -588,7 +593,7 @@ export default function Home() {
             {audioFile && <p className="image-status">{audioFile.name} · {(audioFile.size / 1024 / 1024).toFixed(2)} MB</p>}
             <label className="catalog-label">Model transkripsi
               <select className="provider" value={transcriptionModel} onChange={(e) => setTranscriptionModel(e.target.value)} disabled={transcriptionLoading}>
-                {transcriptionModels.map((model) => <option key={model.id} value={model.id}>{model.name}</option>)}
+                {transcriptionModels.map((model) => <option key={model.id} value={model.id}>{model.name}{model.isFree ? ' · FREE' : ' · berbayar/cek harga'}</option>)}
               </select>
             </label>
             <button className="image-generate" onClick={transcribeAudio} disabled={transcriptionLoading || !audioFile || !transcriptionModel}>{transcriptionLoading ? 'Sedang mengubah audio...' : '▤ Transkripsikan Audio'}</button>
@@ -635,18 +640,19 @@ export default function Home() {
             <textarea className="image-prompt" value={voiceText} onChange={(e) => setVoiceText(e.target.value)} placeholder="Tulis kalimat atau naskah yang ingin diubah menjadi suara..." rows={6} />
             <div className="image-options">
               <label>Mesin suara
-                <select value={voiceProvider} onChange={(e) => setVoiceProvider(e.target.value)} disabled={voiceLoading}>
+                <select value={voiceProvider} onChange={(e) => { setVoiceProvider(e.target.value); setVoiceCostConfirmed(false); }} disabled={voiceLoading}>
                   <option value="fal">MiniMax Speech · fal.ai</option>
                   <option value="openrouter">OpenRouter · Multi-model</option>
                 </select>
               </label>
               {voiceProvider === 'openrouter' && <label>Model suara
-                <select value={voiceModel} onChange={(e) => setVoiceModel(e.target.value)} disabled={voiceLoading}>
-                  {voiceModels.map((model) => <option key={model.id} value={model.id}>{model.name}</option>)}
+                <select value={voiceModel} onChange={(e) => { setVoiceModel(e.target.value); setVoiceCostConfirmed(false); }} disabled={voiceLoading}>
+                  {voiceModels.map((model) => <option key={model.id} value={model.id}>{model.name}{model.isFree ? ' · FREE' : ' · berbayar/cek harga'}</option>)}
                 </select>
               </label>}
             </div>
-            <button className="image-generate" onClick={generateVoice} disabled={voiceLoading || !voiceText.trim()}>{voiceLoading ? 'Sedang membuat suara...' : '♫ Buat Suara'}</button>
+            <label className="cost-confirm"><input type="checkbox" checked={voiceCostConfirmed} onChange={(e) => setVoiceCostConfirmed(e.target.checked)} /> Saya memahami pembuatan suara dapat dikenakan biaya/kuota oleh provider.</label>
+            <button className="image-generate" onClick={generateVoice} disabled={voiceLoading || !voiceText.trim() || !voiceCostConfirmed}>{voiceLoading ? 'Sedang membuat suara...' : '♫ Buat Suara'}</button>
             {voiceStatus && <p className="image-status">{voiceStatus}</p>}
             {voiceError && <p className="image-error">{voiceError}</p>}
             {voiceUrl && <div className="media-result"><audio controls src={voiceUrl} /><a href={voiceUrl} target="_blank" rel="noreferrer">Buka file audio</a></div>}
@@ -678,6 +684,8 @@ export default function Home() {
         body { margin: 0; background: #101010; }
         button, textarea, select { font: inherit; }
         button { cursor: pointer; }
+        .cost-confirm { display: flex; align-items: flex-start; gap: 9px; margin: 14px 0; color: #d2bba9; font-size: 12px; line-height: 1.5; }
+        .cost-confirm input { margin-top: 2px; accent-color: #e69b75; }
         .auth-screen { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 22px; background: #090909; }
         .auth-panel { width: 100%; max-width: 380px; padding: 28px; border: 1px solid #494039; border-radius: 18px; background: #171717; text-align: center; }
         .auth-panel .brand-icon { color: #e69b75; font-size: 42px; }
