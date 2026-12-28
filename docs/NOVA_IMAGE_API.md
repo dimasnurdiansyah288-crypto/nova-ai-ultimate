@@ -1,4 +1,6 @@
-# NOVA Image API
+# NOVA AI API Gateway
+
+NOVA now routes all four current workspace tools through its own server-side API endpoints: Chat, Image, Video, and Voice. Provider credentials remain in Vercel server environment variables.
 
 NOVA owns the server-side image API at `/api/image`. The browser sends only the prompt, ratio, style, mood, and selected engine. Provider credentials remain in Vercel server environment variables.
 
@@ -39,3 +41,30 @@ Never put provider keys in browser code, public repository files, or chat messag
 
 - `GET /api/image`: returns the configured engine availability (booleans only; never returns secrets).
 - `POST /api/image`: accepts `prompt`, `ratio`, `style`, `mood`, and `engine` (`auto`, `fal`, `replicate`, `openai`, `google`, or `pollinations`).
+
+
+## All NOVA platform endpoints
+
+| NOVA feature | Endpoint | Provider integration |
+|---|---|---|
+| AI Chat | `/api/chat` | Claude, OpenAI, Gemini; `provider: "auto"` tries configured providers in sequence |
+| AI Image | `/api/image` | fal.ai FLUX, Replicate FLUX, OpenAI GPT Image, Google Gemini Image, public Pollinations fallback |
+| AI Video | `/api/video` | fal.ai Veo 3.1 Fast; queued job with request status polling |
+| AI Voice | `/api/voice` | fal.ai MiniMax Speech-02 HD; queued job with request status polling |
+| Service status | `/api/status` | Reports which provider keys are configured without exposing secrets |
+
+## Configure video and voice
+
+The current video and voice adapters both use `FAL_KEY`. Add it once in Vercel to enable both services.
+
+- Video submits to fal.ai Veo 3.1 Fast and returns a request ID. The frontend polls NOVA's `GET /api/video?requestId=...` until the generated video is ready.
+- Voice submits text to fal.ai MiniMax Speech-02 HD and returns a request ID. The frontend polls NOVA's `GET /api/voice?requestId=...` until the generated audio is ready.
+- These are paid provider services. Video pricing varies by model, duration, and resolution; speech pricing varies by model and text length. Check the provider dashboard before generating.
+
+## Chat auto mode
+
+The Chat selector includes **NOVA Auto**. It tries configured chat providers in this order: Anthropic, OpenAI, then Google. If a provider returns an error, NOVA tries the next configured provider. Choosing a named provider calls only that provider.
+
+## Service health
+
+Open `/api/status` on your deployed NOVA site to inspect which API providers are configured. The response contains booleans only; it never includes secret values.
