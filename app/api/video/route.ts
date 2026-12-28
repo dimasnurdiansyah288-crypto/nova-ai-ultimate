@@ -65,6 +65,7 @@ export async function POST(req: NextRequest) {
     const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
     if (!prompt) return NextResponse.json({ error: "Deskripsi video tidak boleh kosong." }, { status: 400 });
     if (prompt.length > 4000) return NextResponse.json({ error: "Prompt video maksimal 4.000 karakter." }, { status: 400 });
+    return NextResponse.json({ error: "Pembuatan video gratis dengan kualitas dan kuota yang dapat dijamin belum tersedia. Semua generator video berbayar diblokir agar tidak ada tagihan." }, { status: 503 });
 
     if (provider === "openrouter") {
       const key = process.env.OPENROUTER_API_KEY;
