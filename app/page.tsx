@@ -8,7 +8,7 @@ type Message = {
   content: string;
 };
 
-type Provider = 'auto' | 'anthropic' | 'openai' | 'google';
+type Provider = 'auto' | 'anthropic' | 'openai' | 'google' | 'openrouter';
 
 const providers: Record<Provider, { name: string; model: string }> = {
   auto: { name: 'NOVA Auto', model: '' },
@@ -24,6 +24,7 @@ const providers: Record<Provider, { name: string; model: string }> = {
     name: 'Gemini',
     model: 'gemini-3.5-flash-lite',
   },
+  openrouter: { name: 'OpenRouter', model: 'openrouter/free' },
 };
 
 const menu = [
@@ -36,6 +37,8 @@ const menu = [
 export default function Home() {
   const [active, setActive] = useState('chat');
   const [provider, setProvider] = useState<Provider>('auto');
+  const [chatModels, setChatModels] = useState<Array<{id:string;name:string;isFree:boolean;provider:string}>>([]);
+  const [chatModel, setChatModel] = useState('openrouter/free');
   const [message, setMessage] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
@@ -80,6 +83,19 @@ export default function Home() {
     fetch('/api/image').then((res) => res.json()).then((data) => setImageEngines(data.engines || {})).catch(() => setImageEngines({}));
   }, []);
 
+  useEffect(() => {
+    fetch('/api/models?modality=text')
+      .then((res) => res.json())
+      .then((data) => {
+        const models = Array.isArray(data.models) ? data.models : [];
+        setChatModels(models);
+        if (models.length && !models.some((item: {id:string}) => item.id === chatModel)) {
+          setChatModel(models.find((item: {isFree:boolean}) => item.isFree)?.id || models[0].id);
+        }
+      })
+      .catch(() => setChatModels([]));
+  }, []);
+
   async function sendMessage() {
     if (!message.trim() || loading) return;
 
@@ -100,7 +116,7 @@ export default function Home() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           provider,
-          model: providers[provider].model,
+          model: provider === 'openrouter' ? chatModel : providers[provider].model,
           messages: next,
         }),
       });
@@ -276,6 +292,13 @@ export default function Home() {
               <option value="google">Gemini</option>
               <option value="anthropic">Claude AI</option>
               <option value="openai">ChatGPT</option>
+              <option value="openrouter">100+ AI Models · OpenRouter</option>
+            </select>
+          )}
+          {active === 'chat' && provider === 'openrouter' && (
+            <select className="provider" value={chatModel} onChange={(e) => setChatModel(e.target.value)} aria-label="Pilih model AI">
+              {chatModels.length === 0 && <option value="openrouter/free">OpenRouter Free Router</option>}
+              {chatModels.map((model) => <option key={model.id} value={model.id}>{model.name}{model.isFree ? ' · FREE' : ''}</option>)}
             </select>
           )}
         </header>
