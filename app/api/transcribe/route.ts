@@ -19,6 +19,7 @@ export async function POST(req: NextRequest) {
     if (!(file instanceof File)) return NextResponse.json({ error: "Pilih file audio terlebih dahulu." }, { status: 400 });
     if (file.size === 0) return NextResponse.json({ error: "File audio kosong." }, { status: 400 });
     if (file.size > 25 * 1024 * 1024) return NextResponse.json({ error: "Ukuran audio maksimal 25 MB." }, { status: 413 });
+    if (file.type && !(/^(audio\\/|video\\/webm$|application\\/octet-stream$)/i.test(file.type))) return NextResponse.json({ error: "Format file harus berupa audio yang didukung." }, { status: 415 });
     if (!/^[a-zA-Z0-9._:-]+\/[a-zA-Z0-9._:/-]+$/.test(model)) return NextResponse.json({ error: "Pilih model transkripsi yang valid." }, { status: 400 });
     const upstream = new FormData();
     upstream.append("file", file, file.name || "audio.webm");
