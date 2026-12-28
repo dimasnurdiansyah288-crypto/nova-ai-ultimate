@@ -35,10 +35,12 @@ export async function POST(req: NextRequest) {
   if (blocked) return blocked;
   try {
     const body = await req.json();
+    const provider = body.provider === undefined ? "fal" : body.provider;
+    if (!["fal", "openrouter"].includes(provider)) return NextResponse.json({ error: "Provider suara tidak dikenal." }, { status: 400 });
     const text = typeof body.text === "string" ? body.text.trim() : "";
     if (!text) return NextResponse.json({ error: "Teks untuk suara tidak boleh kosong." }, { status: 400 });
     if (text.length > 12000) return NextResponse.json({ error: "Teks terlalu panjang. Maksimal 12.000 karakter." }, { status: 400 });
-    if (body.provider === "openrouter") {
+    if (provider === "openrouter") {
       const key = process.env.OPENROUTER_API_KEY;
       if (!key) return NextResponse.json({ error: "OPENROUTER_API_KEY belum dipasang di Vercel." }, { status: 503 });
       const model = typeof body.model === "string" && body.model.split("/").length === 2 && body.model.split("/").every((part: string) => /^[A-Za-z0-9._:-]+$/.test(part)) ? body.model : "";
