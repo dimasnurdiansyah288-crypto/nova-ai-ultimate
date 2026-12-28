@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { authConfigured } from "../_lib/auth";
 
 export async function GET() {
   const keys = {
@@ -22,6 +23,6 @@ export async function GET() {
       rerank: { endpoint: "/api/rerank", providers: { openrouter: keys.openrouter }, modelCatalog: "/api/models?modality=rerank" },
       modelCatalog: { endpoint: "/api/models", modalities: ["text", "image", "video", "speech", "transcription", "audio", "embeddings", "rerank", "decisions", "all"], provider: "OpenRouter" }
     },
-    security: { secretsServerSide: true, requestGuards: "Origin validation, payload-size checks, and best-effort per-instance rate limits on API generation endpoints.", rateLimitNote: "Per-instance memory is not a distributed rate limiter; configure shared Redis/Upstash before high-traffic public launch.", authentication: "End-user sign-in is not implemented yet." }
+    security: { secretsServerSide: true, requestGuards: "Origin validation, payload-size checks, and best-effort per-instance rate limits on API generation endpoints.", rateLimitNote: "Per-instance memory is not a distributed rate limiter; configure shared Redis/Upstash before high-traffic public launch.", authentication: { enabled: authConfigured(), method: "shared password with signed HttpOnly session cookie" } }
   });
 }
