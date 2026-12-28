@@ -12,7 +12,7 @@ export async function GET() {
   };
   return NextResponse.json({
     service: "NOVA AI API Gateway",
-    status: "operational",
+    status: authConfigured() ? "operational" : "setup_required",
     features: {
       chat: { endpoint: "/api/chat", providers: { anthropic: keys.anthropic, openai: keys.openai, google: keys.google, openrouter: keys.openrouter }, modelCatalog: "/api/models?modality=text" },
       image: { endpoint: "/api/image", providers: { fal: keys.fal, replicate: keys.replicate, openai: keys.openai, google: keys.google, openrouter: keys.openrouter, pollinations: true }, auto: "pollinations (public third-party; availability not guaranteed)" },
