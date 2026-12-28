@@ -64,6 +64,7 @@ const post = (body = {}) => ({
   body: JSON.stringify(body)
 });
 await check("chat rejects empty messages", "/api/chat", post({ messages: [] }), 400);
+await check("chat refuses paid fallback when free router is unavailable", "/api/chat", post({ provider: "auto", model: "", messages: [{ role: "user", content: "test" }] }), 503);
 await check("image rejects empty prompt", "/api/image", post({ prompt: "" }), 400);
 await check("chat blocks paid provider", "/api/chat", post({ provider: "google", messages: [{ role: "user", content: "test" }] }), 403);
 await check("chat blocks non-free OpenRouter model", "/api/chat", post({ provider: "openrouter", model: "openai/gpt-4.1", messages: [{ role: "user", content: "test" }] }), 403);
