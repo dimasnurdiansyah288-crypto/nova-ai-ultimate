@@ -245,7 +245,7 @@ export default function Home() {
         if (!statusResponse.ok) throw new Error(statusData.error || 'Gagal memeriksa status video.');
         if (statusData.status === 'COMPLETED' && statusData.video) { setVideoUrl(statusData.video); setVideoStatus('Video selesai dibuat.'); return; }
         if (statusData.status === 'FAILED') throw new Error('Mesin video gagal membuat hasil. Coba lagi.');
-        setVideoStatus('Sedang memproses video... (' + (attempt + 1) + '/40)');
+        setVideoStatus('Sedang memproses video... (' + (attempt + 1) + '/120)');
       }
       setVideoStatus('Video masih diproses setelah 10 menit. ID pekerjaan: ' + data.requestId + '. Kamu bisa cek lagi nanti.');
     } catch (error) { setVideoError(error instanceof Error ? error.message : 'Gagal membuat video.'); }
