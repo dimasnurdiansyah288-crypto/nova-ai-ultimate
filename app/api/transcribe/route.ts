@@ -8,7 +8,7 @@ export const maxDuration = 60;
 export async function POST(req: NextRequest) {
   const denied = requireNOVAAuth(req);
   if (denied) return denied;
-  const blocked = guardRequest(req, "transcribe", 4, 60_000, 27 * 1024 * 1024);
+  const blocked = guardRequest(req, "transcribe", 4, 60_000, 4.4 * 1024 * 1024);
   if (blocked) return blocked;
   try {
     const key = process.env.OPENROUTER_API_KEY;
@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
     const model = String(form.get("model") || "");
     if (!(file instanceof File)) return NextResponse.json({ error: "Pilih file audio terlebih dahulu." }, { status: 400 });
     if (file.size === 0) return NextResponse.json({ error: "File audio kosong." }, { status: 400 });
-    if (file.size > 25 * 1024 * 1024) return NextResponse.json({ error: "Ukuran audio maksimal 25 MB." }, { status: 413 });
+    if (file.size > 25 * 1024 * 1024) return NextResponse.json({ error: "Ukuran audio maksimal 4 MB agar sesuai batas upload Vercel standar." }, { status: 413 });
     if (file.type && !(/^(audio\/|video\/webm$|application\/octet-stream$)/i.test(file.type))) return NextResponse.json({ error: "Format file harus berupa audio yang didukung." }, { status: 415 });
     if (!/^[a-zA-Z0-9._:-]+\/[a-zA-Z0-9._:/-]+$/.test(model)) return NextResponse.json({ error: "Pilih model transkripsi yang valid." }, { status: 400 });
     const upstream = new FormData();
