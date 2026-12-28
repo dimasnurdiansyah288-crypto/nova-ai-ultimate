@@ -40,7 +40,8 @@ export default function Home() {
   const [loading, setLoading] = useState(false);
   const [sidebar, setSidebar] = useState(false);
   const [imagePrompt, setImagePrompt] = useState('');
-  const [imageUrl, setImageUrl] = useState('');
+  const [imageUrls, setImageUrls] = useState<string[]>([]);
+  const [imageCount, setImageCount] = useState(4);
   const [imageLoading, setImageLoading] = useState(false);
   const [imageError, setImageError] = useState('');
 
@@ -112,12 +113,12 @@ export default function Home() {
     if (!imagePrompt.trim() || imageLoading) return;
     setImageLoading(true);
     setImageError('');
-    setImageUrl('');
+    setImageUrls([]);
     try {
       const start = await fetch('/api/image', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: imagePrompt.trim() }),
+        body: JSON.stringify({ prompt: imagePrompt.trim(), count: imageCount }),
       });
       const startText = await start.text();
       let started: any;
@@ -139,8 +140,8 @@ export default function Home() {
         }
         if (!checkResponse.ok) throw new Error(check.error || 'Gagal memeriksa hasil gambar.');
         if (check.faulted) throw new Error('Mesin gambar gagal menyelesaikan permintaan. Coba lagi.');
-        if (check.done && check.imageUrl) {
-          setImageUrl(check.imageUrl);
+        if (check.done && Array.isArray(check.images) && check.images.length > 0) {
+          setImageUrls(check.images);
           return;
         }
       }
@@ -308,12 +309,18 @@ export default function Home() {
               placeholder="Contoh: seekor naga putih terbang di atas pegunungan bersalju, pencahayaan sinematik, detail realistis..."
               rows={4}
             />
-            <button className="image-generate" onClick={generateImage} disabled={imageLoading || !imagePrompt.trim()}>
-              {imageLoading ? 'Sedang membuat gambar...' : '✧ Buat Gambar'}
-            </button>
+            <div className="image-controls">
+              <label htmlFor="image-count">Jumlah gambar</label>
+              <select id="image-count" value={imageCount} onChange={(e) => setImageCount(Number(e.target.value))} disabled={imageLoading}>
+                <option value={1}>1 gambar</option><option value={2}>2 gambar</option><option value={3}>3 gambar</option><option value={4}>4 gambar</option>
+              </select>
+              <button className="image-generate" onClick={generateImage} disabled={imageLoading || !imagePrompt.trim()}>
+                {imageLoading ? 'Sedang membuat gambar...' : `✧ Buat ${imageCount} Gambar`}
+              </button>
+            </div>
             {imageLoading && <p className="image-status">Sedang mencari GPU yang tersedia. Waktu antrean dapat berubah-ubah.</p>}
             {imageError && <p className="image-error">{imageError}</p>}
-            {imageUrl && <div className="image-result"><img src={imageUrl} alt="Hasil gambar AI" /><a href={imageUrl} target="_blank" rel="noreferrer">Buka gambar ukuran penuh</a></div>}
+            {imageUrls.length > 0 && <div className="image-gallery">{imageUrls.map((url, index) => <div className="image-result" key={url}><img src={url} alt={`Hasil gambar AI ${index + 1}`} /><a href={url} target="_blank" rel="noreferrer">Buka gambar {index + 1} ukuran penuh</a></div>)}</div>}
             <p className="image-note">Menggunakan AI Horde komunitas gratis. Kecepatan dan ketersediaan bergantung pada antrean GPU.</p>
           </div>
         ) : (
@@ -625,11 +632,15 @@ export default function Home() {
         .image-studio h1 span { color: #e69b75; }
         .image-studio > p { color: #999; line-height: 1.7; font-size: 14px; }
         .image-prompt { width: 100%; margin-top: 24px; padding: 16px; color: white; background: #1d1d1d; border: 1px solid #494039; border-radius: 12px; outline: none; resize: vertical; line-height: 1.6; }
-        .image-generate { display: block; margin-top: 14px; padding: 13px 20px; border: 0; border-radius: 9px; background: #e69b75; color: #171310; font-weight: 700; }
+        .image-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 14px; }
+        .image-controls label { color: #bbb; font-size: 13px; }
+        .image-controls select { padding: 12px; border: 1px solid #494039; border-radius: 9px; color: white; background: #1d1d1d; }
+        .image-generate { display: block; margin-top: 0; padding: 13px 20px; border: 0; border-radius: 9px; background: #e69b75; color: #171310; font-weight: 700; }
         .image-generate:disabled { opacity: .5; cursor: not-allowed; }
         .image-status, .image-note { color: #888; font-size: 12px; }
         .image-error { color: #ff9b9b !important; }
-        .image-result { margin-top: 25px; }
+        .image-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 25px; }
+        .image-result { min-width: 0; }
         .image-result img { display: block; width: 100%; max-width: 512px; border-radius: 12px; border: 1px solid #393939; }
         .image-result a { display: inline-block; margin-top: 10px; color: #e69b75; font-size: 13px; }
 
