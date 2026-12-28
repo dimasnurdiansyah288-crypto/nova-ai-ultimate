@@ -229,10 +229,11 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Mesin gambar tidak dikenal." }, { status: 400 });
     }
 
+    if (requested !== "auto" && requested !== "pollinations") {
+      return NextResponse.json({ error: "Mode gratis NOVA hanya mengizinkan Pollinations untuk gambar. Mesin berbayar dinonaktifkan agar tidak ada tagihan." }, { status: 403 });
+    }
     const available = configuredEngines();
-    const order: Exclude<Engine, "auto" | "openrouter">[] = requested === "auto"
-      ? ["pollinations"]
-      : [requested as Exclude<Engine, "auto" | "openrouter">];
+    const order: Exclude<Engine, "auto" | "openrouter">[] = ["pollinations"];
     if (requested !== "auto" && requested !== "pollinations" && !available[requested]) {
       return NextResponse.json({ error: `Mesin ${requested} belum dikonfigurasi. Tambahkan API key-nya di Vercel Environment Variables.` }, { status: 503 });
     }
