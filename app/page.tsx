@@ -165,6 +165,12 @@ export default function Home() {
     }
   }
 
+  async function logout() {
+    await fetch('/api/auth/logout', { method: 'POST' });
+    setAuthenticated(false);
+    setActive('chat');
+  }
+
   async function login() {
     if (!accessPassword || authLoading) return;
     setAuthLoading(true); setAuthError('');
@@ -371,6 +377,7 @@ export default function Home() {
               <small>Personal AI Studio</small>
             </div>
           </div>
+          <button className="logout-button" onClick={() => void logout()}>Keluar</button>
         </div>
       </aside>
 
@@ -600,7 +607,7 @@ export default function Home() {
             <button className="image-generate" onClick={transcribeAudio} disabled={transcriptionLoading || !audioFile || !transcriptionModel || !transcriptionCostConfirmed}>{transcriptionLoading ? 'Sedang mengubah audio...' : '▤ Transkripsikan Audio'}</button>
             {transcriptionError && <p className="image-error">{transcriptionError}</p>}
             {transcriptionText && <div className="catalog-item"><b>Hasil transkripsi</b><p>{transcriptionText}</p><button className="image-generate" onClick={() => navigator.clipboard.writeText(transcriptionText)}>Salin teks</button></div>}
-            <p className="image-note">Memerlukan OPENROUTER_API_KEY. Batas file 25 MB. Biaya mengikuti model transkripsi.</p>
+            <p className="image-note">Memerlukan OPENROUTER_API_KEY. Batas file 4 MB pada deployment Vercel standar. Biaya mengikuti model transkripsi.</p>
           </div>
         ) : active === 'models' ? (
           <div className="media-studio">
@@ -765,6 +772,7 @@ export default function Home() {
           font-size: 9px;
           color: #d69a79;
         }
+        .logout-button { width: 100%; margin-top: 12px; padding: 10px; border: 1px solid #494039; border-radius: 8px; color: #d8a17f; background: transparent; }
         .sidebar-bottom { margin-top: auto; }
         .profile {
           border-top: 1px solid #292929;
