@@ -1,0 +1,32 @@
+import { NextRequest, NextResponse } from "next/server";
+
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
+export async function POST(req: NextRequest) {
+  try {
+    const key = process.env.OPENROUTER_API_KEY;
+    if (!key) return NextResponse.json({ error: "OPENROUTER_API_KEY belum dipasang di Vercel." }, { status: 503 });
+    const form = await req.formData();
+    const file = form.get("file");
+    const model = String(form.get("model") || "");
+    if (!(file instanceof File)) return NextResponse.json({ error: "Pilih file audio terlebih dahulu." }, { status: 400 });
+    if (file.size > 25 * 1024 * 1024) return NextResponse.json({ error: "Ukuran audio maksimal 25 MB." }, { status: 413 });
+    if (!/^[a-zA-Z0-9._:-]+\/[a-zA-Z0-9._:/-]+$/.test(model)) return NextResponse.json({ error: "Pilih model transkripsi yang valid." }, { status: 400 });
+    const upstream = new FormData();
+    upstream.append("file", file, file.name || "audio.webm");
+    upstream.append("model", model);
+    upstream.append("response_format", "json");
+    const response = await fetch("https://openrouter.ai/api/v1/audio/transcriptions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}` },
+      body: upstream,
+      signal: AbortSignal.timeout(55000)
+    });
+    const data = await response.json();
+    if (!response.ok) return NextResponse.json({ error: data?.error?.message || "Transkripsi gagal." }, { status: response.status });
+    return NextResponse.json({ text: data.text || "", model, language: data.language || null, duration: data.duration || null });
+  } catch (error) {
+    return NextResponse.json({ error: error instanceof Error ? error.message : "Gagal melakukan transkripsi." }, { status: 500 });
+  }
+}
