@@ -1,95 +1,112 @@
 import { NextRequest, NextResponse } from "next/server";
 
-async function improvePrompt(original: string): Promise<string> {
-  const key = process.env.GOOGLE_API_KEY;
-  if (!key) return original;
+const STYLE_PROMPTS: Record<string, string> = {
+  realistic: "Photorealistic image, physically believable details and natural textures.",
+  anime: "Japanese anime illustration. Keep the requested subject and scene exactly as described.",
+  cartoon: "High-quality cartoon illustration. Keep the requested subject and scene exactly as described.",
+  "3d": "High-quality 3D rendered image with realistic materials and depth.",
+  fantasy: "Fantasy visual treatment. Do not invent or replace the requested subject or scene.",
+  cyberpunk: "Cyberpunk visual treatment with futuristic neon details, without changing the requested subject.",
+  watercolor: "Watercolor painting with visible pigment texture, preserving the requested composition.",
+  pixel: "Pixel art treatment, preserving the requested subject and composition.",
+  illustration: "Detailed digital illustration, preserving the requested subject and composition.",
+  cinematic: "Cinematic film still treatment with professional composition and color grading.",
+  "clay-3d": "Hand-crafted clay 3D animation style with tactile clay textures.",
+  comic: "Comic book illustration with expressive ink lines and controlled halftone shading."
+};
 
-  try {
-    const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(key)}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [{
-              text: "You are an expert image-prompt translator. Translate the user's image request into concise, precise English for a text-to-image model. Preserve every requested subject, action, setting, composition, colors, clothing, and style. Do not add new objects, characters, scenery, text, or story details. Do not answer the user. Return only the final English image prompt."
-            }]
-          },
-          contents: [{ role: "user", parts: [{ text: original }] }],
-          generationConfig: { temperature: 0.1, maxOutputTokens: 300 }
-        })
-      }
-    );
-    const data = await response.json();
-    const improved = data.candidates?.[0]?.content?.parts
-      ?.map((part: any) => part.text || "")
-      .join("")
-      .trim();
-    return response.ok && improved ? improved : original;
-  } catch {
-    return original;
-  }
-}
+const MOOD_PROMPTS: Record<string, string> = {
+  cinematic: "Dramatic cinematic lighting.",
+  bright: "Bright, cheerful lighting and clear visibility.",
+  dark: "Dark, mysterious atmosphere with controlled shadows.",
+  dreamy: "Soft, dreamy atmosphere and gentle lighting.",
+  sunset: "Warm golden-hour sunset lighting.",
+  neon: "Vivid neon lighting and glowing highlights."
+};
+
+const ALLOWED_RATIOS = new Set(["1:1", "9:16", "16:9", "4:3", "3:4", "3:2"]);
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const prompt = body.prompt;
+    const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
 
-    if (typeof prompt !== "string" || !prompt.trim()) {
-      return NextResponse.json({ error: "Prompt tidak boleh kosong." }, { status: 400 });
+    if (!prompt) {
+      return NextResponse.json({ error: "Deskripsi gambar tidak boleh kosong." }, { status: 400 });
     }
 
-    const ratio = typeof body.ratio === "string" ? body.ratio : "1:1";
+    const apiKey = process.env.GOOGLE_API_KEY;
+    if (!apiKey) {
+      return NextResponse.json(
+        { error: "GOOGLE_API_KEY belum dipasang di Vercel Environment Variables." },
+        { status: 500 }
+      );
+    }
+
+    const ratio = typeof body.ratio === "string" && ALLOWED_RATIOS.has(body.ratio)
+      ? body.ratio
+      : "1:1";
     const style = typeof body.style === "string" ? body.style : "realistic";
     const mood = typeof body.mood === "string" ? body.mood : "cinematic";
-    const dimensions: Record<string, { width: number; height: number }> = {
-      "1:1": { width: 768, height: 768 },
-      "9:16": { width: 576, height: 1024 },
-      "16:9": { width: 1024, height: 576 },
-      "4:3": { width: 768, height: 576 },
-      "3:4": { width: 576, height: 768 },
-      "3:2": { width: 768, height: 512 }
-    };
-    const stylePrompts: Record<string, string> = {
-      realistic: "photorealistic, realistic textures, natural details",
-      anime: "Japanese anime art style, expressive clean linework, detailed anime illustration",
-      cartoon: "vibrant cartoon illustration, appealing shapes, expressive character design",
-      "3d": "high quality 3D render, detailed materials, dimensional lighting",
-      fantasy: "epic fantasy concept art, imaginative magical world, intricate environment",
-      cyberpunk: "cyberpunk visual style, futuristic neon atmosphere, sci-fi city aesthetic",
-      watercolor: "traditional watercolor painting, soft pigment washes, artistic paper texture",
-      pixel: "detailed pixel art style, crisp pixel clusters, retro game art",
-      illustration: "premium digital illustration, polished editorial artwork",
-      cinematic: "cinematic film still, dramatic composition, professional color grading",
-      "clay-3d": "cute claymation 3D style, handmade clay textures, soft studio lighting",
-      comic: "dynamic comic book art, bold ink outlines, halftone shading"
-    };
-    const moodPrompts: Record<string, string> = {
-      cinematic: "cinematic dramatic lighting",
-      bright: "bright cheerful daylight, vibrant colors",
-      dark: "moody dark atmosphere, deep shadows",
-      dreamy: "dreamy soft lighting, ethereal atmosphere",
-      sunset: "warm golden hour sunset lighting",
-      neon: "vivid neon lighting, glowing highlights"
-    };
-    const selectedDimensions = dimensions[ratio] || dimensions["1:1"];
-    const selectedStyle = stylePrompts[style] || stylePrompts.realistic;
-    const selectedMood = moodPrompts[mood] || moodPrompts.cinematic;
-    const finalPrompt = await improvePrompt(prompt.trim());
-    const composedPrompt = `${finalPrompt}, ${selectedStyle}, ${selectedMood}`;
-    const seed = Math.floor(Math.random() * 2147483647);
-    const imageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(composedPrompt)}?width=${selectedDimensions.width}&height=${selectedDimensions.height}&seed=${seed}&nologo=true`;
+
+    // Preserve the user's original request. Style and lighting are supplementary,
+    // never instructions to replace the subject, objects, or scene.
+    const finalPrompt = [
+      "Generate exactly one finished image. The user's description below is the source of truth.",
+      "Follow the requested subject, number of people or objects, actions, appearance, clothing, setting, and composition as literally as possible.",
+      "Do not substitute the subject. Do not add unrelated objects, people, text, logos, or scenery.",
+      "If the description is in Indonesian, understand it directly; do not reinterpret it as a different scene.",
+      "USER'S IMAGE DESCRIPTION:",
+      prompt,
+      "VISUAL STYLE (apply only as rendering treatment; do not change the described content):",
+      STYLE_PROMPTS[style] || STYLE_PROMPTS.realistic,
+      "LIGHTING / MOOD (apply only as lighting treatment):",
+      MOOD_PROMPTS[mood] || MOOD_PROMPTS.cinematic
+    ].join("\n\n");
+
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: finalPrompt }] }],
+        generationConfig: {
+          responseModalities: ["IMAGE"],
+          imageConfig: { aspectRatio: ratio }
+        }
+      })
+    });
+
+    const data = await response.json();
+    if (!response.ok) {
+      const message = data?.error?.message || "Google Gemini gagal membuat gambar.";
+      return NextResponse.json({ error: message }, { status: response.status });
+    }
+
+    const parts = data?.candidates?.[0]?.content?.parts || [];
+    const imagePart = parts.find((part: any) => part?.inlineData?.data);
+    if (!imagePart?.inlineData?.data) {
+      const reason = data?.promptFeedback?.blockReason;
+      return NextResponse.json(
+        { error: reason ? `Permintaan gambar diblokir oleh filter keamanan: ${reason}` : "Gemini tidak mengembalikan gambar. Coba perjelas deskripsi gambar." },
+        { status: 502 }
+      );
+    }
+
+    const mimeType = imagePart.inlineData.mimeType || "image/png";
+    const imageUrl = `data:${mimeType};base64,${imagePart.inlineData.data}`;
 
     return NextResponse.json({
       images: [imageUrl],
-      model: "Pollinations AI Classic",
+      model: "Google Gemini 3.1 Flash Image",
       ratio,
       style,
-      note: "Pollinations AI gratis: batas dan ketersediaan dapat berubah; beri jeda sebelum membuat gambar berikutnya."
+      note: "Dibuat langsung dengan model gambar Gemini. Ketersediaan dan kuota mengikuti akun Google AI API."
     });
-  } catch {
-    return NextResponse.json({ error: "Gagal menyiapkan permintaan gambar." }, { status: 500 });
+  } catch (error) {
+    return NextResponse.json(
+      { error: error instanceof Error ? error.message : "Terjadi kesalahan saat membuat gambar." },
+      { status: 500 }
+    );
   }
 }
