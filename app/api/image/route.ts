@@ -177,7 +177,7 @@ async function generatePollinations(prompt: string, ratio: string) {
   return { url, model: "Pollinations · fallback" };
 }
 
-const GENERATORS: Record<Exclude<Engine, "auto">, (prompt: string, ratio: string) => Promise<{url: string; model: string}>> = {
+const GENERATORS: Record<Exclude<Engine, "auto" | "openrouter">, (prompt: string, ratio: string) => Promise<{url: string; model: string}>> = {
   fal: generateFal,
   replicate: generateReplicate,
   openai: generateOpenAI,
@@ -224,9 +224,9 @@ export async function POST(req: NextRequest) {
     }
 
     const available = configuredEngines();
-    const order: Exclude<Engine, "auto">[] = requested === "auto"
+    const order: Exclude<Engine, "auto" | "openrouter">[] = requested === "auto"
       ? (["fal", "replicate", "openai", "google"] as const).filter((name) => available[name])
-      : [requested as Exclude<Engine, "auto">];
+      : [requested as Exclude<Engine, "auto" | "openrouter">];
     if (requested === "auto" && order.length === 0) {
       return NextResponse.json({
         error: "Belum ada mesin gambar berbayar yang dikonfigurasi. Tambahkan FAL_KEY, REPLICATE_API_TOKEN, atau OPENAI_API_KEY di Vercel."
