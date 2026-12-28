@@ -14,14 +14,14 @@ export async function GET() {
     status: "operational",
     features: {
       chat: { endpoint: "/api/chat", providers: { anthropic: keys.anthropic, openai: keys.openai, google: keys.google, openrouter: keys.openrouter }, modelCatalog: "/api/models?modality=text" },
-      image: { endpoint: "/api/image", providers: { fal: keys.fal, replicate: keys.replicate, openai: keys.openai, google: keys.google, pollinations: true } },
-      video: { endpoint: "/api/video", providers: { fal: keys.fal } },
+      image: { endpoint: "/api/image", providers: { fal: keys.fal, replicate: keys.replicate, openai: keys.openai, google: keys.google, openrouter: keys.openrouter, pollinations: true }, auto: "pollinations (public third-party; availability not guaranteed)" },
+      video: { endpoint: "/api/video", providers: { fal: keys.fal, openrouter: keys.openrouter } },
       voice: { endpoint: "/api/voice", providers: { fal: keys.fal, openrouter: keys.openrouter }, modelCatalog: "/api/models?modality=speech" },
       transcription: { endpoint: "/api/transcribe", providers: { openrouter: keys.openrouter }, modelCatalog: "/api/models?modality=transcription" },
       embeddings: { endpoint: "/api/embeddings", providers: { openrouter: keys.openrouter }, modelCatalog: "/api/models?modality=embeddings" },
       rerank: { endpoint: "/api/rerank", providers: { openrouter: keys.openrouter }, modelCatalog: "/api/models?modality=rerank" },
       modelCatalog: { endpoint: "/api/models", modalities: ["text", "image", "video", "speech", "transcription", "audio", "embeddings", "rerank", "decisions", "all"], provider: "OpenRouter" }
     },
-    security: "Provider credentials are only checked server-side and are never returned."
+    security: { secretsServerSide: true, requestGuards: "Origin validation, payload-size checks, and best-effort per-instance rate limits on API generation endpoints.", rateLimitNote: "Per-instance memory is not a distributed rate limiter; configure shared Redis/Upstash before high-traffic public launch.", authentication: "End-user sign-in is not implemented yet." }
   });
 }
