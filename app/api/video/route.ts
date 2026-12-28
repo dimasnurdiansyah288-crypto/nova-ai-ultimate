@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { guardRequest } from "../_lib/guard";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -6,6 +7,8 @@ export const maxDuration = 60;
 const OPENROUTER = "https://openrouter.ai/api/v1";
 
 export async function GET(req: NextRequest) {
+  const blocked = guardRequest(req, "video-status", 90, 60_000, 8 * 1024);
+  if (blocked) return blocked;
   const requestId = req.nextUrl.searchParams.get("requestId");
   const provider = req.nextUrl.searchParams.get("provider") || "fal";
   const download = req.nextUrl.searchParams.get("download") === "1";
@@ -47,6 +50,8 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const blocked = guardRequest(req, "video", 2, 60_000, 32 * 1024);
+  if (blocked) return blocked;
   try {
     const body = await req.json();
     const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
