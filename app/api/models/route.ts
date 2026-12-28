@@ -7,7 +7,7 @@ export async function GET(req: NextRequest) {
     const modality = req.nextUrl.searchParams.get("modality") || "text";
     const allowed = ["text", "image", "video", "audio", "speech", "transcription", "all"];
     if (!allowed.includes(modality)) return NextResponse.json({ error: "Kategori model tidak valid." }, { status: 400 });
-    const params = new URLSearchParams({ output_modalities: modality, limit: "200", sort: "most-popular" });
+    const params = new URLSearchParams({ output_modalities: modality, limit: "200" });
     const headers: Record<string,string> = {};
     if (process.env.OPENROUTER_API_KEY) headers.Authorization = `Bearer ${process.env.OPENROUTER_API_KEY}`;
     const response = await fetch(`https://openrouter.ai/api/v1/models?${params.toString()}`, { headers, next: { revalidate: 300 }, signal: AbortSignal.timeout(20000) });
