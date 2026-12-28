@@ -56,14 +56,14 @@ export async function GET(req: NextRequest) {
     const data = await response.json();
     if (!response.ok) return NextResponse.json({ error: data?.error?.message || data?.detail || `Katalog ${modality} tidak dapat dimuat.` }, { status: response.status });
     const raw = Array.isArray(data.data) ? data.data : [];
-    const models = raw.filter((m: any) => typeof m.id === "string").map(normalize);
+    const models = raw.filter((m: any) => typeof m.id === "string").map(normalize).filter((model: any) => model.isFree);
     return NextResponse.json({
       source: "OpenRouter live model catalog",
       modality,
       count: models.length,
       configured: Boolean(process.env.OPENROUTER_API_KEY),
       models,
-      note: "Ketersediaan model dan parameter mengikuti katalog penyedia yang berubah secara berkala. Tidak semua model gratis."
+      note: "Katalog ini hanya menampilkan model dengan harga input dan output tercatat nol. Ketersediaan dan kuota gratis tetap mengikuti penyedia."
     });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Gagal mengambil katalog model." }, { status: 500 });
