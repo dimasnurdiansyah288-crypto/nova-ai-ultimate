@@ -16,7 +16,7 @@ Provider availability depends on server environment variables, account eligibili
 
 ## Free-first policy
 
-NOVA prioritizes free model options where available. Paid operations must be clearly identified and must not be selected as a silent fallback for a user who chose a free-only path. Image, video, and audio generation often have separate provider costs or quotas. Automated tests must never spend provider credits.
+NOVA runs in strict free-only mode. Chat is restricted to OpenRouter Free Router and image generation to the public Pollinations option. Paid and unknown-cost chat/image providers are blocked server-side. Video, cloud voice, transcription, embeddings, and reranking remain visible as planned work but their cloud-generation requests are blocked until a genuinely free provider with zero pricing is verified. A feature being unavailable is preferable to an unexpected charge. Free public services may still have limits, throttling, or outages.
 
 ## Run locally
 
