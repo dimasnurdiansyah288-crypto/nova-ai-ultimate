@@ -68,3 +68,18 @@ The Chat selector includes **NOVA Auto**. It tries configured chat providers in 
 ## Service health
 
 Open `/api/status` on your deployed NOVA site to inspect which API providers are configured. The response contains booleans only; it never includes secret values.
+
+
+## 100+ AI chat model catalog
+
+NOVA Chat can load a live catalog of up to 200 text-output models from OpenRouter. The catalog is dynamic and changes as providers add, retire, or update models; this is not a hard-coded list of 100 names.
+
+- Set `OPENROUTER_API_KEY` in Vercel Environment Variables.
+- Choose **100+ AI Models · OpenRouter** in the chat provider selector.
+- Choose a model from the live dropdown. Models are marked FREE when the catalog reports zero prompt and completion token prices; actual access and limits still depend on OpenRouter account eligibility and provider availability.
+- Choose **NOVA Auto** to try configured Claude, OpenAI, Gemini, and finally OpenRouter's free router as fallback.
+- The catalog proxy is `GET /api/models?modality=text`. It returns up to 200 model entries with names, IDs, modalities, context lengths, and pricing metadata.
+
+OpenRouter advertises access to hundreds of models through one API and provides modality-specific catalogs. See the official [Models API](https://openrouter.ai/docs/api_reference/models) and [Quickstart](https://openrouter.ai/docs/quickstart).
+
+Important: this first 100+ expansion applies to text/chat model choices. Image, video, and voice generation remain on their own modality-specific integrations; a text model appearing in the catalog does not mean it can generate images, videos, or audio.
