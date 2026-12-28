@@ -50,6 +50,8 @@ export default function Home() {
   const [imageMood, setImageMood] = useState('cinematic');
   const [imageEngine, setImageEngine] = useState('auto');
   const [imageEngines, setImageEngines] = useState<Record<string, boolean>>({});
+  const [imageModels, setImageModels] = useState<Array<{id:string;name:string;isFree:boolean}>>([]);
+  const [imageModel, setImageModel] = useState('');
   const [imageModelInfo, setImageModelInfo] = useState('');
   const [imageLoading, setImageLoading] = useState(false);
   const [imageError, setImageError] = useState('');
@@ -59,6 +61,9 @@ export default function Home() {
   const [videoStatus, setVideoStatus] = useState('');
   const [videoError, setVideoError] = useState('');
   const [videoLoading, setVideoLoading] = useState(false);
+  const [videoModels, setVideoModels] = useState<Array<{id:string;name:string}>>([]);
+  const [videoModel, setVideoModel] = useState('');
+  const [videoProvider, setVideoProvider] = useState('fal');
   const [voiceText, setVoiceText] = useState('');
   const [voiceRequestId, setVoiceRequestId] = useState('');
   const [voiceUrl, setVoiceUrl] = useState('');
@@ -81,6 +86,11 @@ export default function Home() {
 
   useEffect(() => {
     fetch('/api/image').then((res) => res.json()).then((data) => setImageEngines(data.engines || {})).catch(() => setImageEngines({}));
+  }, []);
+
+  useEffect(() => {
+    fetch('/api/models?modality=image').then((res) => res.json()).then((data) => { const models = Array.isArray(data.models) ? data.models : []; setImageModels(models); if (models.length) setImageModel(models[0].id); }).catch(() => setImageModels([]));
+    fetch('/api/models?modality=video').then((res) => res.json()).then((data) => { const models = Array.isArray(data.models) ? data.models : []; setVideoModels(models); if (models.length) setVideoModel(models[0].id); }).catch(() => setVideoModels([]));
   }, []);
 
   useEffect(() => {
@@ -152,14 +162,14 @@ export default function Home() {
     if (!videoPrompt.trim() || videoLoading) return;
     setVideoLoading(true); setVideoError(''); setVideoUrl(''); setVideoStatus('Mengirim permintaan ke mesin video...');
     try {
-      const response = await fetch('/api/video', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: videoPrompt.trim() }) });
+      const response = await fetch('/api/video', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: videoPrompt.trim(), provider: videoProvider, model: videoModel }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Gagal memulai pembuatan video.');
       setVideoRequestId(data.requestId);
       setVideoStatus('Video sedang dibuat. Proses dapat memerlukan beberapa menit.');
       for (let attempt = 0; attempt < 40; attempt++) {
         await new Promise((resolve) => setTimeout(resolve, 3000));
-        const statusResponse = await fetch('/api/video?requestId=' + encodeURIComponent(data.requestId));
+        const statusResponse = await fetch('/api/video?provider=' + encodeURIComponent(data.provider || videoProvider) + '&requestId=' + encodeURIComponent(data.requestId));
         const statusData = await statusResponse.json();
         if (!statusResponse.ok) throw new Error(statusData.error || 'Gagal memeriksa status video.');
         if (statusData.status === 'COMPLETED' && statusData.video) { setVideoUrl(statusData.video); setVideoStatus('Video selesai dibuat.'); return; }
@@ -209,7 +219,8 @@ export default function Home() {
           ratio: imageRatio,
           style: imageStyle,
           mood: imageMood,
-          engine: imageEngine
+          engine: imageEngine,
+          model: imageModel
         })
       });
       const data = await response.json();
@@ -396,9 +407,15 @@ export default function Home() {
                   <option value="replicate" disabled={!imageEngines.replicate}>FLUX Schnell · Replicate {!imageEngines.replicate ? '(API key belum dipasang)' : ''}</option>
                   <option value="openai" disabled={!imageEngines.openai}>GPT Image · OpenAI {!imageEngines.openai ? '(API key belum dipasang)' : ''}</option>
                   <option value="google" disabled={!imageEngines.google}>Gemini Image · Google {!imageEngines.google ? '(API key belum dipasang)' : ''}</option>
+                  <option value="openrouter" disabled={!imageEngines.openrouter}>OpenRouter · Multi-model {!imageEngines.openrouter ? '(API key belum dipasang)' : ''}</option>
                   <option value="pollinations">Pollinations · fallback publik</option>
                 </select>
               </label>
+              {imageEngine === 'openrouter' && <label>Model gambar
+                <select value={imageModel} onChange={(e) => setImageModel(e.target.value)} disabled={imageLoading}>
+                  {imageModels.map((model) => <option key={model.id} value={model.id}>{model.name}{model.isFree ? ' · FREE' : ''}</option>)}
+                </select>
+              </label>}
               <label>Rasio gambar
                 <select value={imageRatio} onChange={(e) => setImageRatio(e.target.value)} disabled={imageLoading}>
                   <option value="9:16">Portrait · 9:16 (Story / Reels)</option>
@@ -454,11 +471,24 @@ export default function Home() {
             <h1>AI <span>Video</span></h1>
             <p>Jelaskan adegan, gerakan kamera, suasana, dan aksi yang ingin dibuat menjadi video.</p>
             <textarea className="image-prompt" value={videoPrompt} onChange={(e) => setVideoPrompt(e.target.value)} placeholder="Contoh: seekor naga putih terbang di atas pegunungan bersalju, kamera mengikuti dari belakang, gerakan sinematik..." rows={5} />
+            <div className="image-options">
+              <label>Mesin video
+                <select value={videoProvider} onChange={(e) => setVideoProvider(e.target.value)} disabled={videoLoading}>
+                  <option value="fal">Veo 3.1 Fast · fal.ai</option>
+                  <option value="openrouter">OpenRouter · Multi-model</option>
+                </select>
+              </label>
+              {videoProvider === 'openrouter' && <label>Model video
+                <select value={videoModel} onChange={(e) => setVideoModel(e.target.value)} disabled={videoLoading}>
+                  {videoModels.map((model) => <option key={model.id} value={model.id}>{model.name}</option>)}
+                </select>
+              </label>}
+            </div>
             <button className="image-generate" onClick={generateVideo} disabled={videoLoading || !videoPrompt.trim()}>{videoLoading ? 'Sedang membuat video...' : '✧ Buat Video'}</button>
             {videoStatus && <p className="image-status">{videoStatus}</p>}
             {videoError && <p className="image-error">{videoError}</p>}
             {videoUrl && <div className="media-result"><video controls playsInline src={videoUrl} /><a href={videoUrl} target="_blank" rel="noreferrer">Buka video ukuran penuh</a></div>}
-            <p className="image-note">Mesin: Veo 3.1 Fast melalui fal.ai. Memerlukan FAL_KEY dan biaya pemakaian penyedia.</p>
+            <p className="image-note">Mesin video dapat dipilih dari fal.ai atau katalog model video OpenRouter. Biaya dan kuota mengikuti penyedia.</p>
           </div>
         ) : active === 'voice' ? (
           <div className="media-studio">
