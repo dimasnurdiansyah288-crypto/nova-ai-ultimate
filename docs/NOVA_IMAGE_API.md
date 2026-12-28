@@ -83,3 +83,32 @@ NOVA Chat can load a live catalog of up to 200 text-output models from OpenRoute
 OpenRouter advertises access to hundreds of models through one API and provides modality-specific catalogs. See the official [Models API](https://openrouter.ai/docs/api_reference/models) and [Quickstart](https://openrouter.ai/docs/quickstart).
 
 Important: this first 100+ expansion applies to text/chat model choices. Image, video, and voice generation remain on their own modality-specific integrations; a text model appearing in the catalog does not mean it can generate images, videos, or audio.
+
+
+## Full multimodal model catalog
+
+NOVA exposes the live OpenRouter catalog through `GET /api/models?modality=<type>`. Supported values:
+
+- `text`: chat, reasoning, and coding-capable text models.
+- `image`: image generation models.
+- `video`: video generation models.
+- `speech`: text-to-speech models.
+- `transcription`: speech-to-text models.
+- `audio`: audio-output models.
+- `embeddings`: vector embedding models.
+- `rerank`: search-result reranking models.
+- `decisions`: structured decision models.
+- `all`: all model output modalities supported by the catalog.
+
+The list is live and may change as OpenRouter adds, removes, or updates providers. A catalog entry is not a promise that the account has credits, provider access, or free usage.
+
+### Additional endpoints
+
+- `POST /api/transcribe`: multipart form data with `file` and `model`.
+- `POST /api/embeddings`: JSON with `model` and `input` (text or array of texts).
+- `POST /api/rerank`: JSON with `model`, `query`, and `documents`.
+- `POST /api/image`: accepts `engine: "openrouter"` and a live image model ID.
+- `POST /api/video`: accepts `provider: "openrouter"` and a live video model ID; status is polled through `GET /api/video?provider=openrouter&requestId=...`.
+- `POST /api/voice`: accepts `provider: "openrouter"` and a live speech model ID.
+
+All OpenRouter requests are made server-side. Keep `OPENROUTER_API_KEY` only in Vercel Environment Variables; never expose it in browser code or commit it to Git.
