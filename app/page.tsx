@@ -119,12 +119,24 @@ export default function Home() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ prompt: imagePrompt.trim() }),
       });
-      const started = await start.json();
+      const startText = await start.text();
+      let started: any;
+      try {
+        started = JSON.parse(startText);
+      } catch {
+        throw new Error(`API gambar mengembalikan halaman HTML (HTTP ${start.status}). Deployment Vercel mungkin belum selesai atau route /api/image belum aktif. Coba refresh beberapa menit lagi.`);
+      }
       if (!start.ok || !started.id) throw new Error(started.error || 'Tidak dapat memulai generasi gambar.');
       for (let attempt = 0; attempt < 90; attempt++) {
         await new Promise((resolve) => setTimeout(resolve, 3000));
         const checkResponse = await fetch('/api/image?id=' + encodeURIComponent(started.id), { cache: 'no-store' });
-        const check = await checkResponse.json();
+        const checkText = await checkResponse.text();
+        let check: any;
+        try {
+          check = JSON.parse(checkText);
+        } catch {
+          throw new Error(`Pemeriksaan antrean mengembalikan HTML (HTTP ${checkResponse.status}). Coba refresh situs dan ulangi.`);
+        }
         if (!checkResponse.ok) throw new Error(check.error || 'Gagal memeriksa hasil gambar.');
         if (check.faulted) throw new Error('Mesin gambar gagal menyelesaikan permintaan. Coba lagi.');
         if (check.done && check.imageUrl) {
