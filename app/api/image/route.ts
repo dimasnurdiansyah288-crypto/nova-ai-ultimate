@@ -238,7 +238,7 @@ export async function POST(req: NextRequest) {
 
     const finalPrompt = buildPrompt(prompt, style, mood);
     if (requested === "openrouter") {
-      const model = typeof body.model === "string" && /^[a-zA-Z0-9._:-]+\\/[a-zA-Z0-9._:/-]+$/.test(body.model) ? body.model : "";
+      const model = typeof body.model === "string" && body.model.split("/").length === 2 && body.model.split("/").every((part: string) => /^[A-Za-z0-9._:-]+$/.test(part)) ? body.model : "";
       if (!model) return NextResponse.json({ error: "Pilih model gambar OpenRouter yang valid." }, { status: 400 });
       const result = await generateOpenRouter(finalPrompt, ratio, model);
       return NextResponse.json({ images: [result.url], model: result.model, engine: "openrouter", ratio, style, note: `Dibuat dengan ${result.model}. Biaya mengikuti harga model dan provider.` });
