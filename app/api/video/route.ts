@@ -14,6 +14,7 @@ export async function GET(req: NextRequest) {
   if (blocked) return blocked;
   const requestId = req.nextUrl.searchParams.get("requestId");
   const provider = req.nextUrl.searchParams.get("provider") || "fal";
+  if (!["fal", "openrouter"].includes(provider)) return NextResponse.json({ error: "Provider video tidak dikenal." }, { status: 400 });
   const download = req.nextUrl.searchParams.get("download") === "1";
   if (!requestId || !/^[a-zA-Z0-9_-]{5,200}$/.test(requestId)) return NextResponse.json({ error: "requestId tidak valid." }, { status: 400 });
 
@@ -59,11 +60,13 @@ export async function POST(req: NextRequest) {
   if (blocked) return blocked;
   try {
     const body = await req.json();
+    const provider = body.provider === undefined ? "fal" : body.provider;
+    if (!["fal", "openrouter"].includes(provider)) return NextResponse.json({ error: "Provider video tidak dikenal." }, { status: 400 });
     const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
     if (!prompt) return NextResponse.json({ error: "Deskripsi video tidak boleh kosong." }, { status: 400 });
     if (prompt.length > 4000) return NextResponse.json({ error: "Prompt video maksimal 4.000 karakter." }, { status: 400 });
 
-    if (body.provider === "openrouter") {
+    if (provider === "openrouter") {
       const key = process.env.OPENROUTER_API_KEY;
       if (!key) return NextResponse.json({ error: "OPENROUTER_API_KEY belum dipasang di Vercel." }, { status: 503 });
       const model = typeof body.model === "string" && /^[a-zA-Z0-9._:-]+\/[a-zA-Z0-9._:/-]+$/.test(body.model) ? body.model : "";
