@@ -1,9 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireNOVAAuth } from "../_lib/auth";
 import { guardRequest } from "../_lib/guard";
 
 export const runtime = "nodejs";
 
 export async function POST(req: NextRequest) {
+  const denied = requireNOVAAuth(req);
+  if (denied) return denied;
   const blocked = guardRequest(req, "embeddings", 10, 60_000, 128 * 1024);
   if (blocked) return blocked;
   try {
