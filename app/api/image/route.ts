@@ -95,9 +95,9 @@ export async function POST(req: NextRequest) {
         ...(selectedModels.length > 0 ? { models: selectedModels } : {}),
         params: {
           n: count,
-          width: 512,
-          height: 512,
-          steps: 30,
+          width: 768,
+          height: 768,
+          steps: 35,
           cfg_scale: 7,
           sampler_name: "k_euler",
           karras: true
