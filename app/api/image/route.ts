@@ -67,9 +67,11 @@ function buildPrompt(prompt: string, style: string, mood: string) {
 }
 
 async function generateFal(prompt: string, ratio: string) {
-  const response = await fetch("https://fal.run/fal-ai/flux/schnell", {
+  const base = "https://queue.fal.run/fal-ai/flux/schnell";
+  const headers = { Authorization: `Key ${process.env.FAL_KEY}`, "Content-Type": "application/json" };
+  const submitted = await fetch(base, {
     method: "POST",
-    headers: { Authorization: `Key ${process.env.FAL_KEY}`, "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify({
       prompt,
       image_size: imageSize(ratio),
@@ -77,13 +79,32 @@ async function generateFal(prompt: string, ratio: string) {
       num_images: 1,
       enable_safety_checker: true
     }),
-    signal: AbortSignal.timeout(55000)
+    signal: AbortSignal.timeout(15000)
   });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data?.detail || data?.message || `fal.ai error (${response.status})`);
-  const url = data?.images?.[0]?.url;
-  if (!url) throw new Error("fal.ai tidak mengembalikan URL gambar.");
-  return { url, model: "FLUX.1 Schnell · fal.ai" };
+  const job = await submitted.json();
+  if (!submitted.ok || !job?.request_id) {
+    throw new Error(job?.detail || job?.message || `fal.ai gagal menerima permintaan (${submitted.status})`);
+  }
+
+  const statusUrl = `${base}/requests/${encodeURIComponent(job.request_id)}/status`;
+  const resultUrl = `${base}/requests/${encodeURIComponent(job.request_id)}`;
+  const deadline = Date.now() + 43000;
+  while (Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 1200));
+    const statusResponse = await fetch(statusUrl, { headers: { Authorization: headers.Authorization }, signal: AbortSignal.timeout(10000) });
+    const status = await statusResponse.json();
+    if (!statusResponse.ok) throw new Error(status?.detail || `fal.ai status error (${statusResponse.status})`);
+    if (status.status === "FAILED") throw new Error(status.error || "fal.ai gagal memproses gambar.");
+    if (status.status === "COMPLETED") {
+      const resultResponse = await fetch(resultUrl, { headers: { Authorization: headers.Authorization }, signal: AbortSignal.timeout(15000) });
+      const result = await resultResponse.json();
+      if (!resultResponse.ok) throw new Error(result?.detail || "Gagal mengambil hasil dari fal.ai.");
+      const url = result?.images?.[0]?.url;
+      if (!url) throw new Error("fal.ai tidak mengembalikan URL gambar.");
+      return { url, model: "FLUX.1 Schnell · fal.ai" };
+    }
+  }
+  throw new Error("fal.ai masih memproses terlalu lama. Coba lagi sebentar.");
 }
 
 async function generateReplicate(prompt: string, ratio: string) {
@@ -217,14 +238,6 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    if (requested === "pollinations") {
-      try {
-        const result = await generatePollinations(finalPrompt, ratio);
-        return NextResponse.json({ images: [result.url], model: result.model, engine: "pollinations", ratio, style, note: "Fallback publik; ketersediaan dan batas dapat berubah." });
-      } catch (error) {
-        failures.push(`pollinations: ${error instanceof Error ? error.message : "gagal"}`);
-      }
-    }
 
     return NextResponse.json({
       error: failures.length
