@@ -1,31 +1,70 @@
 import { NextRequest, NextResponse } from "next/server";
 
 export const revalidate = 300;
+export const runtime = "nodejs";
+
+const CATALOGS: Record<string, string> = {
+  text: "/models?output_modalities=text&limit=1000",
+  image: "/images/models",
+  video: "/videos/models",
+  speech: "/audio/speech/models",
+  transcription: "/audio/transcriptions/models",
+  audio: "/models?output_modalities=audio&limit=1000",
+  embeddings: "/embeddings/models",
+  rerank: "/rerank/models",
+  decisions: "/models?output_modalities=decisions&limit=1000",
+  all: "/models?output_modalities=all&limit=1000"
+};
+
+function normalize(m: any) {
+  const prompt = m?.pricing?.prompt ?? m?.pricing?.input ?? null;
+  const completion = m?.pricing?.completion ?? m?.pricing?.output ?? null;
+  const skus = m?.pricing_skus || {};
+  const free = m?.pricing ? Number(prompt || 0) === 0 && Number(completion || 0) === 0 : false;
+  return {
+    id: m.id,
+    name: m.name || m.id,
+    description: typeof m.description === "string" ? m.description.slice(0, 320) : "",
+    contextLength: m.context_length || null,
+    inputModalities: m.architecture?.input_modalities || m.input_modalities || [],
+    outputModalities: m.architecture?.output_modalities || m.output_modalities || [],
+    promptPrice: prompt,
+    completionPrice: completion,
+    pricingSkus: skus,
+    isFree: free || String(m.id || "").endsWith(":free"),
+    provider: String(m.id || "").split("/")[0],
+    supportedParameters: m.supported_parameters || {},
+    supportedDurations: m.supported_durations || [],
+    supportedResolutions: m.supported_resolutions || [],
+    supportedAspectRatios: m.supported_aspect_ratios || [],
+    endpoints: m.endpoints || null
+  };
+}
 
 export async function GET(req: NextRequest) {
   try {
     const modality = req.nextUrl.searchParams.get("modality") || "text";
-    const allowed = ["text", "image", "video", "audio", "speech", "transcription", "all"];
-    if (!allowed.includes(modality)) return NextResponse.json({ error: "Kategori model tidak valid." }, { status: 400 });
-    const params = new URLSearchParams({ output_modalities: modality, limit: "200" });
-    const headers: Record<string,string> = {};
+    const path = CATALOGS[modality];
+    if (!path) return NextResponse.json({ error: "Kategori model tidak valid.", allowed: Object.keys(CATALOGS) }, { status: 400 });
+    const headers: Record<string, string> = {};
     if (process.env.OPENROUTER_API_KEY) headers.Authorization = `Bearer ${process.env.OPENROUTER_API_KEY}`;
-    const response = await fetch(`https://openrouter.ai/api/v1/models?${params.toString()}`, { headers, next: { revalidate: 300 }, signal: AbortSignal.timeout(20000) });
+    const response = await fetch(`https://openrouter.ai/api/v1${path}`, {
+      headers,
+      next: { revalidate: 300 },
+      signal: AbortSignal.timeout(25000)
+    });
     const data = await response.json();
-    if (!response.ok) return NextResponse.json({ error: data?.error?.message || "Katalog model OpenRouter tidak dapat dimuat." }, { status: response.status });
-    const models = Array.isArray(data.data) ? data.data.map((m: any) => ({
-      id: m.id,
-      name: m.name || m.id,
-      description: typeof m.description === "string" ? m.description.slice(0, 240) : "",
-      contextLength: m.context_length || null,
-      inputModalities: m.architecture?.input_modalities || [],
-      outputModalities: m.architecture?.output_modalities || [],
-      promptPrice: m.pricing?.prompt || null,
-      completionPrice: m.pricing?.completion || null,
-      isFree: Number(m.pricing?.prompt || 0) === 0 && Number(m.pricing?.completion || 0) === 0,
-      provider: String(m.id || "").split("/")[0]
-    })) : [];
-    return NextResponse.json({ source: "OpenRouter live model catalog", modality, count: models.length, configured: Boolean(process.env.OPENROUTER_API_KEY), models });
+    if (!response.ok) return NextResponse.json({ error: data?.error?.message || data?.detail || `Katalog ${modality} tidak dapat dimuat.` }, { status: response.status });
+    const raw = Array.isArray(data.data) ? data.data : [];
+    const models = raw.filter((m: any) => typeof m.id === "string").map(normalize);
+    return NextResponse.json({
+      source: "OpenRouter live model catalog",
+      modality,
+      count: models.length,
+      configured: Boolean(process.env.OPENROUTER_API_KEY),
+      models,
+      note: "Ketersediaan model dan parameter mengikuti katalog penyedia yang berubah secara berkala. Tidak semua model gratis."
+    });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Gagal mengambil katalog model." }, { status: 500 });
   }
