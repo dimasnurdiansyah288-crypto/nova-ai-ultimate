@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
       const response = await fetch("https://openrouter.ai/api/v1/audio/speech", {
         method: "POST",
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ model, input: text, voice: "alloy", response_format: "mp3" }),
+        body: JSON.stringify({ model, input: text, response_format: "mp3" }),
         signal: AbortSignal.timeout(55000)
       });
       if (!response.ok) { const detail = await response.text(); return NextResponse.json({ error: detail.slice(0, 500) || "OpenRouter gagal membuat suara." }, { status: response.status }); }
