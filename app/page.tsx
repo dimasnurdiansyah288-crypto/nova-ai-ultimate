@@ -92,6 +92,7 @@ export default function Home() {
   const [transcriptionModel, setTranscriptionModel] = useState('');
   const [audioFile, setAudioFile] = useState<File | null>(null);
   const [transcriptionText, setTranscriptionText] = useState('');
+  const [transcriptionCostConfirmed, setTranscriptionCostConfirmed] = useState(false);
   const [transcriptionLoading, setTranscriptionLoading] = useState(false);
   const [transcriptionError, setTranscriptionError] = useState('');
 
@@ -331,7 +332,6 @@ export default function Home() {
                 <button type="submit" disabled={authLoading || !accessPassword}>{authLoading ? 'Memeriksa...' : 'Masuk ke NOVA'}</button>
               </form>
             )}
-            {authConfigured && authError && <p className="auth-error">{authError}</p>}
           </div>
         </div>
       )}
@@ -592,11 +592,12 @@ export default function Home() {
             </label>
             {audioFile && <p className="image-status">{audioFile.name} · {(audioFile.size / 1024 / 1024).toFixed(2)} MB</p>}
             <label className="catalog-label">Model transkripsi
-              <select className="provider" value={transcriptionModel} onChange={(e) => setTranscriptionModel(e.target.value)} disabled={transcriptionLoading}>
+              <select className="provider" value={transcriptionModel} onChange={(e) => { setTranscriptionModel(e.target.value); setTranscriptionCostConfirmed(false); }} disabled={transcriptionLoading}>
                 {transcriptionModels.map((model) => <option key={model.id} value={model.id}>{model.name}{model.isFree ? ' · FREE' : ' · berbayar/cek harga'}</option>)}
               </select>
             </label>
-            <button className="image-generate" onClick={transcribeAudio} disabled={transcriptionLoading || !audioFile || !transcriptionModel}>{transcriptionLoading ? 'Sedang mengubah audio...' : '▤ Transkripsikan Audio'}</button>
+            <label className="cost-confirm"><input type="checkbox" checked={transcriptionCostConfirmed} onChange={(e) => setTranscriptionCostConfirmed(e.target.checked)} /> Saya memahami transkripsi dapat memakai kuota atau biaya provider.</label>
+            <button className="image-generate" onClick={transcribeAudio} disabled={transcriptionLoading || !audioFile || !transcriptionModel || !transcriptionCostConfirmed}>{transcriptionLoading ? 'Sedang mengubah audio...' : '▤ Transkripsikan Audio'}</button>
             {transcriptionError && <p className="image-error">{transcriptionError}</p>}
             {transcriptionText && <div className="catalog-item"><b>Hasil transkripsi</b><p>{transcriptionText}</p><button className="image-generate" onClick={() => navigator.clipboard.writeText(transcriptionText)}>Salin teks</button></div>}
             <p className="image-note">Memerlukan OPENROUTER_API_KEY. Batas file 25 MB. Biaya mengikuti model transkripsi.</p>
