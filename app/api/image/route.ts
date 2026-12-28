@@ -173,8 +173,6 @@ async function generatePollinations(prompt: string, ratio: string) {
   };
   const [width, height] = dimensions[ratio] || dimensions["1:1"];
   const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=${width}&height=${height}&nologo=true`;
-  const check = await fetch(url, { method: "HEAD", signal: AbortSignal.timeout(45000) });
-  if (!check.ok) throw new Error(`Pollinations tidak tersedia (${check.status}).`);
   return { url, model: "Pollinations · fallback" };
 }
 
