@@ -1,0 +1,159 @@
+# NOVA AI — 100-feature roadmap
+
+This roadmap is the implementation source of truth for NOVA AI. The target is an all-in-one workspace with balanced quality, mobile performance, security, and a free-first operating model.
+
+## Status definitions
+
+- **Existing**: visible in the current repository as an implementation. It is not automatically a guarantee that the provider is configured or that production deployment succeeded.
+- **Partial**: a basic path exists but needs product, reliability, security, or UX work.
+- **Planned**: not implemented yet.
+- **Blocked**: depends on a provider, credentials, infrastructure, or deployment capacity.
+
+Free-first means prefer free/open models and local/browser capabilities, show cost/limits before paid operations, and never silently route a user to a paid provider.
+
+## Foundation — reliability, safety, and mobile UX
+
+1. API health endpoint — **Existing**: `/api/status`.
+2. Server-side provider secret handling — **Existing**: keys are read in API routes.
+3. Automated build verification — **Planned**: GitHub Actions.
+4. API smoke tests — **Planned**: validate health and request errors without spending credits.
+5. Central error format and request IDs — **Planned**.
+6. Server-side request validation — **Partial**: present on several routes; standardize all routes.
+7. Rate limiting and abuse prevention — **Planned**.
+8. Per-provider timeout and retry policy — **Partial**.
+9. Cost/free-tier labels and paid-action confirmation — **Partial**: model pricing metadata exists; add confirmation UX.
+10. Mobile-first accessibility and performance checks — **Partial**.
+
+## Chat and model intelligence
+
+11. Multi-provider chat — **Existing**: Google, Anthropic, OpenAI, OpenRouter.
+12. Live model catalog — **Existing**: `/api/models`.
+13. NOVA Auto provider fallback — **Existing**.
+14. Selectable OpenRouter chat model — **Existing**.
+15. Model comparison side-by-side — **Planned**.
+16. AI response regenerate — **Planned**.
+17. Stop generation — **Planned**.
+18. Streaming responses — **Planned**.
+19. Markdown/code rendering and copy actions — **Partial**.
+20. Conversation export — **Planned**.
+
+## Memory and conversation management
+
+21. Browser chat persistence — **Existing**: localStorage.
+22. Search conversations — **Planned**.
+23. Rename, pin, and delete chats — **Planned**.
+24. Chat folders/workspaces — **Planned**.
+25. User-controlled memory settings — **Planned**.
+26. Conversation import/export — **Planned**.
+27. Prompt templates/library — **Planned**.
+28. Custom system instructions/personas — **Planned**.
+29. Multi-turn context trimming — **Partial**.
+30. Cloud sync across devices — **Blocked**: requires authentication and database.
+
+## Image Studio
+
+31. Text-to-image workspace — **Existing**.
+32. Multiple image provider adapters — **Existing**.
+33. Live image model catalog — **Existing**.
+34. Aspect-ratio selection — **Existing**.
+35. Style and mood controls — **Existing**.
+36. Image-to-image editing — **Planned**.
+37. Inpainting and object removal — **Planned**.
+38. Outpainting and canvas expansion — **Planned**.
+39. Background removal/replacement — **Planned**.
+40. Gallery, download, and generation history — **Partial**.
+
+## Video Studio
+
+41. Text-to-video workspace — **Existing**.
+42. Queue/status polling — **Existing**.
+43. Live video model catalog — **Existing**.
+44. Image-to-video — **Planned**.
+45. Video editing and trimming — **Planned**.
+46. Subtitle generation — **Planned**.
+47. Video summarization — **Planned**.
+48. Clip extraction — **Planned**.
+49. Video translation/dubbing — **Planned**.
+50. Video history and download manager — **Partial**.
+
+## Voice and audio
+
+51. Text-to-speech workspace — **Existing**.
+52. Speech-to-text/transcription — **Existing**.
+53. Live speech/transcription catalogs — **Existing**.
+54. Voice selection and speech settings — **Partial**.
+55. Audio upload validation — **Partial**.
+56. Audio translation — **Planned**.
+57. Voice cleanup/noise reduction — **Planned**.
+58. Podcast/voiceover drafting — **Planned**.
+59. Audio playback and export library — **Partial**.
+60. Usage/cost confirmation for paid audio models — **Planned**.
+
+## Documents and knowledge
+
+61. PDF upload and chat — **Planned**.
+62. DOCX reading and drafting — **Planned**.
+63. Spreadsheet analysis — **Planned**.
+64. Presentation generation — **Planned**.
+65. Document summarization — **Planned**.
+66. OCR for scanned documents — **Planned**.
+67. Knowledge base per workspace — **Planned**.
+68. Embeddings API — **Existing**: `/api/embeddings`.
+69. Reranking API — **Existing**: `/api/rerank`.
+70. Source citations for retrieved documents — **Planned**.
+
+## Search, research, and learning
+
+71. Web search integration — **Planned**.
+72. Deep research workflow — **Planned**.
+73. Research source citations — **Planned**.
+74. Website summarizer — **Planned**.
+75. YouTube transcript summarizer — **Planned**.
+76. Fact-checking workflow — **Planned**.
+77. Translation workspace — **Planned**.
+78. Language learning/tutor mode — **Planned**.
+79. Study notes and quizzes — **Planned**.
+80. Research export to document — **Planned**.
+
+## Coding and agents
+
+81. Code assistant workspace — **Planned**.
+82. Code explanation/review — **Planned**.
+83. Bug diagnosis helper — **Planned**.
+84. GitHub repository assistant — **Partial**: repository connector is used during development, not yet an in-app user feature.
+85. Website/app starter generator — **Planned**.
+86. SQL assistant — **Planned**.
+87. Tool/plugin registry — **Planned**.
+88. Single-task AI agent — **Planned**.
+89. Multi-agent orchestration — **Planned**.
+90. Human approval before external actions — **Planned**.
+
+## Accounts, ecosystem, and launch readiness
+
+91. Sign-up/sign-in — **Planned**.
+92. User profiles and preferences — **Planned**.
+93. Database-backed chat history — **Planned**.
+94. Workspace sharing/collaboration — **Planned**.
+95. Public NOVA developer API — **Planned**.
+96. API key management for NOVA users — **Planned**.
+97. Admin usage and cost dashboard — **Planned**.
+98. AI marketplace/plugin directory — **Planned**.
+99. Scheduled workflows/automations — **Planned**.
+100. Production launch checklist, monitoring, backup, privacy, and deletion controls — **Planned**.
+
+## Implementation order
+
+1. Foundation and automated checks first; do not add more providers until routes are validated.
+2. Improve the existing chat and model catalog without removing current features.
+3. Complete image, video, and voice UX with explicit cost/free-tier notices.
+4. Add document upload, retrieval, search, and citations.
+5. Add coding tools and agent workflows with approval gates.
+6. Add accounts, database persistence, marketplace, and developer API only after security and deployment foundations are ready.
+
+## Free-first operating rules
+
+- Do not claim a model is free solely because it appears in a catalog; confirm pricing metadata and account eligibility.
+- Never silently fall back from a free choice to a paid provider.
+- Do not run paid image/video/audio generation in automated tests.
+- Do not commit API keys, cookies, user uploads, or generated private content.
+- A GitHub commit is not a successful deployment. Confirm the hosting provider's build and deployment status separately.
