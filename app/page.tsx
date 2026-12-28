@@ -70,6 +70,9 @@ export default function Home() {
   const [voiceStatus, setVoiceStatus] = useState('');
   const [voiceError, setVoiceError] = useState('');
   const [voiceLoading, setVoiceLoading] = useState(false);
+  const [voiceModels, setVoiceModels] = useState<Array<{id:string;name:string}>>([]);
+  const [voiceModel, setVoiceModel] = useState('');
+  const [voiceProvider, setVoiceProvider] = useState('fal');
 
   useEffect(() => {
     try {
@@ -91,6 +94,7 @@ export default function Home() {
   useEffect(() => {
     fetch('/api/models?modality=image').then((res) => res.json()).then((data) => { const models = Array.isArray(data.models) ? data.models : []; setImageModels(models); if (models.length) setImageModel(models[0].id); }).catch(() => setImageModels([]));
     fetch('/api/models?modality=video').then((res) => res.json()).then((data) => { const models = Array.isArray(data.models) ? data.models : []; setVideoModels(models); if (models.length) setVideoModel(models[0].id); }).catch(() => setVideoModels([]));
+    fetch('/api/models?modality=speech').then((res) => res.json()).then((data) => { const models = Array.isArray(data.models) ? data.models : []; setVoiceModels(models); if (models.length) setVoiceModel(models[0].id); }).catch(() => setVoiceModels([]));
   }, []);
 
   useEffect(() => {
@@ -185,9 +189,10 @@ export default function Home() {
     if (!voiceText.trim() || voiceLoading) return;
     setVoiceLoading(true); setVoiceError(''); setVoiceUrl(''); setVoiceStatus('Mengirim teks ke mesin suara...');
     try {
-      const response = await fetch('/api/voice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: voiceText.trim() }) });
+      const response = await fetch('/api/voice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: voiceText.trim(), provider: voiceProvider, model: voiceModel }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'Gagal memulai pembuatan suara.');
+      if (data.audio) { setVoiceUrl(data.audio); setVoiceStatus('Audio selesai dibuat menggunakan ' + (data.model || 'OpenRouter') + '.'); return; }
       setVoiceRequestId(data.requestId);
       setVoiceStatus('Suara sedang dibuat...');
       for (let attempt = 0; attempt < 30; attempt++) {
@@ -496,11 +501,24 @@ export default function Home() {
             <h1>AI <span>Voice</span></h1>
             <p>Ubah tulisan menjadi suara AI dengan NOVA Voice API.</p>
             <textarea className="image-prompt" value={voiceText} onChange={(e) => setVoiceText(e.target.value)} placeholder="Tulis kalimat atau naskah yang ingin diubah menjadi suara..." rows={6} />
+            <div className="image-options">
+              <label>Mesin suara
+                <select value={voiceProvider} onChange={(e) => setVoiceProvider(e.target.value)} disabled={voiceLoading}>
+                  <option value="fal">MiniMax Speech · fal.ai</option>
+                  <option value="openrouter">OpenRouter · Multi-model</option>
+                </select>
+              </label>
+              {voiceProvider === 'openrouter' && <label>Model suara
+                <select value={voiceModel} onChange={(e) => setVoiceModel(e.target.value)} disabled={voiceLoading}>
+                  {voiceModels.map((model) => <option key={model.id} value={model.id}>{model.name}</option>)}
+                </select>
+              </label>}
+            </div>
             <button className="image-generate" onClick={generateVoice} disabled={voiceLoading || !voiceText.trim()}>{voiceLoading ? 'Sedang membuat suara...' : '♫ Buat Suara'}</button>
             {voiceStatus && <p className="image-status">{voiceStatus}</p>}
             {voiceError && <p className="image-error">{voiceError}</p>}
             {voiceUrl && <div className="media-result"><audio controls src={voiceUrl} /><a href={voiceUrl} target="_blank" rel="noreferrer">Buka file audio</a></div>}
-            <p className="image-note">Mesin: MiniMax Speech-02 HD melalui fal.ai. Memerlukan FAL_KEY dan biaya pemakaian penyedia.</p>
+            <p className="image-note">Pilih model text-to-speech dari fal.ai atau katalog OpenRouter. Biaya dan kuota mengikuti penyedia.</p>
           </div>
         ) : (
           <div className="coming">
