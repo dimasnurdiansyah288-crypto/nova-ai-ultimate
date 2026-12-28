@@ -28,7 +28,7 @@ const MOOD_PROMPTS: Record<string, string> = {
 };
 
 const RATIOS = new Set(["1:1", "9:16", "16:9", "4:3", "3:4", "3:2"]);
-type Engine = "auto" | "fal" | "replicate" | "openai" | "google" | "pollinations";
+type Engine = "auto" | "fal" | "replicate" | "openai" | "google" | "openrouter" | "pollinations";
 
 function configuredEngines() {
   return {
@@ -36,7 +36,8 @@ function configuredEngines() {
     replicate: Boolean(process.env.REPLICATE_API_TOKEN),
     openai: Boolean(process.env.OPENAI_API_KEY),
     google: Boolean(process.env.GOOGLE_API_KEY),
-    pollinations: true
+    pollinations: true,
+    openrouter: Boolean(process.env.OPENROUTER_API_KEY)
   };
 }
 
@@ -184,6 +185,20 @@ const GENERATORS: Record<Exclude<Engine, "auto">, (prompt: string, ratio: string
   pollinations: generatePollinations
 };
 
+async function generateOpenRouter(prompt: string, ratio: string, model: string) {
+  const response = await fetch("https://openrouter.ai/api/v1/images", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${process.env.OPENROUTER_API_KEY}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ model, prompt, aspect_ratio: ratio, response_format: "url", n: 1 }),
+    signal: AbortSignal.timeout(55000)
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data?.error?.message || `OpenRouter image error (${response.status})`);
+  const item = data?.data?.[0];
+  if (item?.url) return { url: item.url, model: `${model} · OpenRouter` };
+  if (item?.b64_json) return { url: `data:image/png;base64,${item.b64_json}`, model: `${model} · OpenRouter` };
+  throw new Error("OpenRouter tidak mengembalikan gambar.");
+}
 export async function GET() {
   return NextResponse.json({
     service: "NOVA Image API",
@@ -204,7 +219,7 @@ export async function POST(req: NextRequest) {
     const style = typeof body.style === "string" ? body.style : "realistic";
     const mood = typeof body.mood === "string" ? body.mood : "cinematic";
     const requested = (typeof body.engine === "string" ? body.engine : "auto") as Engine;
-    if (!["auto", "fal", "replicate", "openai", "google", "pollinations"].includes(requested)) {
+    if (!["auto", "fal", "replicate", "openai", "google", "openrouter", "pollinations"].includes(requested)) {
       return NextResponse.json({ error: "Mesin gambar tidak dikenal." }, { status: 400 });
     }
 
@@ -222,6 +237,12 @@ export async function POST(req: NextRequest) {
     }
 
     const finalPrompt = buildPrompt(prompt, style, mood);
+    if (requested === "openrouter") {
+      const model = typeof body.model === "string" && /^[a-zA-Z0-9._:-]+\\/[a-zA-Z0-9._:/-]+$/.test(body.model) ? body.model : "";
+      if (!model) return NextResponse.json({ error: "Pilih model gambar OpenRouter yang valid." }, { status: 400 });
+      const result = await generateOpenRouter(finalPrompt, ratio, model);
+      return NextResponse.json({ images: [result.url], model: result.model, engine: "openrouter", ratio, style, note: `Dibuat dengan ${result.model}. Biaya mengikuti harga model dan provider.` });
+    }
     const failures: string[] = [];
     for (const engine of order) {
       try {
