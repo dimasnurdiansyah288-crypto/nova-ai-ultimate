@@ -107,12 +107,11 @@ export async function POST(req: NextRequest) {
     if (!safeMessages.length) return NextResponse.json({ error: "Isi pesan tidak valid." }, { status: 400 });
 
     const requested = typeof body.provider === "string" ? body.provider : "auto";
-    const valid: ChatProvider[] = ["anthropic", "openai", "google", "openrouter"];
-    if (requested !== "auto" && !valid.includes(requested as ChatProvider)) return NextResponse.json({ error: "Provider chat tidak dikenal." }, { status: 400 });
-    const order: ChatProvider[] = requested === "auto"
-      ? (available("openrouter") ? ["openrouter"] : [])
-      : [requested as ChatProvider];
-    if (!order.length) return NextResponse.json({ error: "NOVA Auto hanya memakai OpenRouter Free Router. Pasang OPENROUTER_API_KEY atau pilih provider secara manual. Provider manual dapat berbayar." }, { status: 503 });
+    if (requested !== "auto" && requested !== "openrouter") return NextResponse.json({ error: "Mode gratis NOVA hanya mengizinkan OpenRouter Free Router. Provider berbayar dinonaktifkan." }, { status: 403 });
+    const requestedModel = typeof body.model === "string" ? body.model : "openrouter/free";
+    if (requestedModel !== "openrouter/free") return NextResponse.json({ error: "Model berbayar atau model yang belum terverifikasi gratis diblokir. Gunakan OpenRouter Free Router." }, { status: 403 });
+    const order: ChatProvider[] = available("openrouter") ? ["openrouter"] : [];
+    if (!order.length) return NextResponse.json({ error: "OpenRouter Free Router belum tersedia. NOVA tidak akan beralih ke layanan berbayar." }, { status: 503 });
 
     const errors: string[] = [];
     for (const provider of order) {
@@ -121,7 +120,7 @@ export async function POST(req: NextRequest) {
         continue;
       }
       try {
-        const selectedModel = provider === "openrouter" ? (requested === "auto" ? "openrouter/free" : (typeof body.model === "string" && /^[a-zA-Z0-9._:-]+\/[a-zA-Z0-9._:/-]+$/.test(body.model) ? body.model : "openrouter/free")) : MODELS[provider];
+        const selectedModel = "openrouter/free";
         const text = provider === "openrouter" ? await callOpenRouter(safeMessages, selectedModel) : await CALLS[provider](safeMessages);
         return NextResponse.json({ text, provider, model: selectedModel, fallback: requested === "auto" && provider !== order[0] });
       } catch (error) {
