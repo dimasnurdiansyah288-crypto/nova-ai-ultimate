@@ -65,14 +65,21 @@ const post = (body = {}) => ({
 });
 await check("chat rejects empty messages", "/api/chat", post({ messages: [] }), 400);
 await check("image rejects empty prompt", "/api/image", post({ prompt: "" }), 400);
+await check("chat blocks paid provider", "/api/chat", post({ provider: "google", messages: [{ role: "user", content: "test" }] }), 403);
+await check("chat blocks non-free OpenRouter model", "/api/chat", post({ provider: "openrouter", model: "openai/gpt-4.1", messages: [{ role: "user", content: "test" }] }), 403);
+await check("image blocks paid engine", "/api/image", post({ prompt: "test", engine: "fal" }), 403);
 await check("video rejects empty prompt", "/api/video", post({ prompt: "" }), 400);
 await check("video rejects unknown provider", "/api/video", post({ prompt: "test", provider: "unknown" }), 400);
 await check("voice rejects empty text", "/api/voice", post({ text: "" }), 400);
 await check("voice rejects unknown provider", "/api/voice", post({ text: "test", provider: "unknown" }), 400);
+await check("video blocks paid generation", "/api/video", post({ prompt: "test", provider: "fal" }), 503);
+await check("voice blocks paid generation", "/api/voice", post({ text: "test", provider: "fal" }), 503);
 const emptyForm = new FormData();
 await check("transcription rejects missing file", "/api/transcribe", { method: "POST", headers: authHeaders, body: emptyForm }, 400);
 await check("embeddings rejects invalid model", "/api/embeddings", post({ model: "invalid", input: "test" }), 400);
 await check("rerank rejects invalid model", "/api/rerank", post({ model: "invalid", query: "test", documents: ["test"] }), 400);
+await check("embeddings blocks cloud charges", "/api/embeddings", post({ model: "openai/text-embedding-3-small", input: "test" }), 503);
+await check("rerank blocks cloud charges", "/api/rerank", post({ model: "cohere/rerank-v3.5", query: "test", documents: ["test"] }), 503);
 await check("video status rejects invalid job ID", "/api/video?requestId=x", { headers: authHeaders }, 400);
 await check("voice status rejects invalid job ID", "/api/voice?requestId=x", { headers: authHeaders }, 400);
 
