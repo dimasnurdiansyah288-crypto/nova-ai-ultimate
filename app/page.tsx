@@ -117,38 +117,17 @@ export default function Home() {
     setImageUrls([]);
     setImageModelInfo('');
     try {
-      const start = await fetch('/api/image', {
+      const response = await fetch('/api/image', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ prompt: imagePrompt.trim(), count: imageCount }),
+        body: JSON.stringify({ prompt: imagePrompt.trim() }),
       });
-      const startText = await start.text();
-      let started: any;
-      try {
-        started = JSON.parse(startText);
-      } catch {
-        throw new Error(`API gambar mengembalikan halaman HTML (HTTP ${start.status}). Deployment Vercel mungkin belum selesai atau route /api/image belum aktif. Coba refresh beberapa menit lagi.`);
+      const data = await response.json();
+      if (!response.ok || !Array.isArray(data.images) || data.images.length === 0) {
+        throw new Error(data.error || 'Tidak dapat membuat gambar. Coba lagi nanti.');
       }
-      if (!start.ok || !started.id) throw new Error(started.error || 'Tidak dapat memulai generasi gambar.');
-      setImageModelInfo(Array.isArray(started.selectedModels) && started.selectedModels.length ? 'Model: ' + started.selectedModels.join(', ') : 'Model terbaik yang tersedia otomatis dipilih oleh AI Horde.');
-      for (let attempt = 0; attempt < 90; attempt++) {
-        await new Promise((resolve) => setTimeout(resolve, 3000));
-        const checkResponse = await fetch('/api/image?id=' + encodeURIComponent(started.id), { cache: 'no-store' });
-        const checkText = await checkResponse.text();
-        let check: any;
-        try {
-          check = JSON.parse(checkText);
-        } catch {
-          throw new Error(`Pemeriksaan antrean mengembalikan HTML (HTTP ${checkResponse.status}). Coba refresh situs dan ulangi.`);
-        }
-        if (!checkResponse.ok) throw new Error(check.error || 'Gagal memeriksa hasil gambar.');
-        if (check.faulted) throw new Error('Mesin gambar gagal menyelesaikan permintaan. Coba lagi.');
-        if (check.done && Array.isArray(check.images) && check.images.length > 0) {
-          setImageUrls(check.images);
-          return;
-        }
-      }
-      throw new Error('Antrean terlalu lama. Coba lagi nanti.');
+      setImageUrls(data.images);
+      setImageModelInfo(data.note || data.model || 'Menggunakan Pollinations AI Classic.');
     } catch (error) {
       setImageError(error instanceof Error ? error.message : 'Terjadi kesalahan saat membuat gambar.');
     } finally {
@@ -313,15 +292,12 @@ export default function Home() {
               rows={4}
             />
             <div className="image-controls">
-              <label htmlFor="image-count">Jumlah gambar</label>
-              <select id="image-count" value={imageCount} onChange={(e) => setImageCount(Number(e.target.value))} disabled={imageLoading}>
-                <option value={1}>1 gambar</option><option value={2}>2 gambar</option><option value={3}>3 gambar</option><option value={4}>4 gambar</option>
-              </select>
+              <span className="image-status">1 gambar gratis setiap sekitar 45 detik</span>
               <button className="image-generate" onClick={generateImage} disabled={imageLoading || !imagePrompt.trim()}>
-                {imageLoading ? 'Sedang membuat gambar...' : `✧ Buat ${imageCount} Gambar`}
+                {imageLoading ? 'Sedang membuat gambar...' : '✧ Buat Gambar'}
               </button>
             </div>
-            {imageLoading && <p className="image-status">Sedang mencari GPU yang tersedia. Waktu antrean dapat berubah-ubah.</p>}
+            {imageLoading && <p className="image-status">Sedang menyiapkan gambar dari Pollinations AI.</p>}
             {imageModelInfo && <p className="image-status">{imageModelInfo}</p>}
             {imageError && <p className="image-error">{imageError}</p>}
             {imageUrls.length > 0 && <div className="image-gallery">{imageUrls.map((url, index) => <div className="image-result" key={url}><img src={url} alt={`Hasil gambar AI ${index + 1}`} /><a href={url} target="_blank" rel="noreferrer">Buka gambar {index + 1} ukuran penuh</a></div>)}</div>}
