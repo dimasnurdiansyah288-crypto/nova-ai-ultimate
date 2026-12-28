@@ -16,7 +16,11 @@ export async function GET() {
       chat: { endpoint: "/api/chat", providers: { anthropic: keys.anthropic, openai: keys.openai, google: keys.google, openrouter: keys.openrouter }, modelCatalog: "/api/models?modality=text" },
       image: { endpoint: "/api/image", providers: { fal: keys.fal, replicate: keys.replicate, openai: keys.openai, google: keys.google, pollinations: true } },
       video: { endpoint: "/api/video", providers: { fal: keys.fal } },
-      voice: { endpoint: "/api/voice", providers: { fal: keys.fal } }
+      voice: { endpoint: "/api/voice", providers: { fal: keys.fal, openrouter: keys.openrouter }, modelCatalog: "/api/models?modality=speech" },
+      transcription: { endpoint: "/api/transcribe", providers: { openrouter: keys.openrouter }, modelCatalog: "/api/models?modality=transcription" },
+      embeddings: { endpoint: "/api/embeddings", providers: { openrouter: keys.openrouter }, modelCatalog: "/api/models?modality=embeddings" },
+      rerank: { endpoint: "/api/rerank", providers: { openrouter: keys.openrouter }, modelCatalog: "/api/models?modality=rerank" },
+      modelCatalog: { endpoint: "/api/models", modalities: ["text", "image", "video", "speech", "transcription", "audio", "embeddings", "rerank", "decisions", "all"], provider: "OpenRouter" }
     },
     security: "Provider credentials are only checked server-side and are never returned."
   });
