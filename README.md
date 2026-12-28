@@ -38,8 +38,11 @@ Optional provider keys are configured server-side:
 - `OPENAI_API_KEY`
 - `FAL_KEY`
 - `REPLICATE_API_TOKEN`
+- `NOVA_ACCESS_PASSWORD` (required to unlock the app; use at least 16 characters)
 
-Never place provider secrets in browser code, public repository files, screenshots, or chat messages.
+Never place provider secrets in browser code, public repository files, screenshots, or chat messages. Set `NOVA_ACCESS_PASSWORD` in Vercel Project Settings → Environment Variables for Production, Preview, and Development as needed. The app will remain locked until this variable is configured and a new deployment is ready. Do not send the password in chat or commit it.
+
+Protected generation endpoints require a signed, HttpOnly, SameSite=Lax session cookie. The login uses a shared password, not individual user accounts. Basic origin checks, request-size limits, and best-effort in-memory rate limits are enabled. The in-memory limiter is per serverless instance, not distributed; configure a shared Redis/Upstash rate limiter before high-traffic public launch.
 
 ## Verification
 
