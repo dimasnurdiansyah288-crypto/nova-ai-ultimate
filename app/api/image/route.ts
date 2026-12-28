@@ -3,6 +3,39 @@ import { NextRequest, NextResponse } from "next/server";
 const API = "https://aihorde.net/api";
 const AGENT = "NOVA-AI:1.1:https://github.com/dimasnurdiansyah288-crypto/nova-ai-ultimate";
 
+async function chooseImageModels(headers: Record<string, string>): Promise<string[]> {
+  try {
+    const response = await fetch(`${API}/v2/status/models?type=image`, {
+      headers,
+      cache: "no-store"
+    });
+    if (!response.ok) return [];
+    const available = await response.json();
+    if (!Array.isArray(available)) return [];
+
+    const score = (name: string): number => {
+      const value = name.toLowerCase();
+      if (value.includes("flux.1") || value.includes("flux schnell")) return 100;
+      if (value.includes("flux")) return 95;
+      if (value.includes("sdxl") && (value.includes("juggernaut") || value.includes("realvis") || value.includes("realistic"))) return 90;
+      if (value.includes("sdxl")) return 80;
+      if (value.includes("stable diffusion 3.5") || value.includes("sd3.5")) return 75;
+      if (value.includes("dreamshaper")) return 65;
+      return 0;
+    };
+
+    return available
+      .filter((model: any) => typeof model.name === "string" && Number(model.count) > 0)
+      .map((model: any) => ({ name: model.name as string, score: score(model.name) }))
+      .filter((model: any) => model.score > 0)
+      .sort((a: any, b: any) => b.score - a.score)
+      .slice(0, 3)
+      .map((model: any) => model.name);
+  } catch {
+    return [];
+  }
+}
+
 async function improvePrompt(original: string): Promise<string> {
   const key = process.env.GOOGLE_API_KEY;
   if (!key) return original;
@@ -45,16 +78,21 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Prompt tidak boleh kosong." }, { status: 400 });
     }
 
-    const finalPrompt = await improvePrompt(prompt.trim());
+    const headers = {
+      "Content-Type": "application/json",
+      apikey: process.env.AI_HORDE_API_KEY || "0000000000",
+      "Client-Agent": AGENT
+    };
+    const [finalPrompt, selectedModels] = await Promise.all([
+      improvePrompt(prompt.trim()),
+      chooseImageModels({ apikey: headers.apikey, "Client-Agent": AGENT })
+    ]);
     const response = await fetch(`${API}/v2/generate/async`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        apikey: process.env.AI_HORDE_API_KEY || "0000000000",
-        "Client-Agent": AGENT
-      },
+      headers,
       body: JSON.stringify({
         prompt: `${finalPrompt} ### blurry, low quality, distorted, deformed, extra limbs, duplicate subjects, text, watermark`,
+        ...(selectedModels.length > 0 ? { models: selectedModels } : {}),
         params: {
           n: count,
           width: 512,
@@ -78,7 +116,7 @@ export async function POST(req: NextRequest) {
         { status: response.status || 502 }
       );
     }
-    return NextResponse.json({ id: data.id, count });
+    return NextResponse.json({ id: data.id, count, selectedModels });
   } catch {
     return NextResponse.json({ error: "Gagal menghubungi mesin gambar." }, { status: 500 });
   }
