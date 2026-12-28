@@ -212,8 +212,8 @@ export default function Home() {
       if (!response.ok) throw new Error(data.error || 'Gagal memulai pembuatan video.');
       setVideoRequestId(data.requestId);
       setVideoStatus('Video sedang dibuat. Proses dapat memerlukan beberapa menit.');
-      for (let attempt = 0; attempt < 40; attempt++) {
-        await new Promise((resolve) => setTimeout(resolve, 3000));
+      for (let attempt = 0; attempt < 120; attempt++) {
+        await new Promise((resolve) => setTimeout(resolve, 5000));
         const statusResponse = await fetch('/api/video?provider=' + encodeURIComponent(data.provider || videoProvider) + '&requestId=' + encodeURIComponent(data.requestId));
         const statusData = await statusResponse.json();
         if (!statusResponse.ok) throw new Error(statusData.error || 'Gagal memeriksa status video.');
@@ -221,7 +221,7 @@ export default function Home() {
         if (statusData.status === 'FAILED') throw new Error('Mesin video gagal membuat hasil. Coba lagi.');
         setVideoStatus('Sedang memproses video... (' + (attempt + 1) + '/40)');
       }
-      setVideoStatus('Video masih diproses. ID pekerjaan: ' + data.requestId + '. Kamu bisa cek lagi nanti.');
+      setVideoStatus('Video masih diproses setelah 10 menit. ID pekerjaan: ' + data.requestId + '. Kamu bisa cek lagi nanti.');
     } catch (error) { setVideoError(error instanceof Error ? error.message : 'Gagal membuat video.'); }
     finally { setVideoLoading(false); }
   }
