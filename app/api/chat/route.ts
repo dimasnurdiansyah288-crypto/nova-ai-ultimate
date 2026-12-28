@@ -108,7 +108,7 @@ export async function POST(req: NextRequest) {
 
     const requested = typeof body.provider === "string" ? body.provider : "auto";
     if (requested !== "auto" && requested !== "openrouter") return NextResponse.json({ error: "Mode gratis NOVA hanya mengizinkan OpenRouter Free Router. Provider berbayar dinonaktifkan." }, { status: 403 });
-    const requestedModel = typeof body.model === "string" ? body.model : "openrouter/free";
+    const requestedModel = typeof body.model === "string" && body.model ? body.model : "openrouter/free";
     if (requestedModel !== "openrouter/free") return NextResponse.json({ error: "Model berbayar atau model yang belum terverifikasi gratis diblokir. Gunakan OpenRouter Free Router." }, { status: 403 });
     const order: ChatProvider[] = available("openrouter") ? ["openrouter"] : [];
     if (!order.length) return NextResponse.json({ error: "OpenRouter Free Router belum tersedia. NOVA tidak akan beralih ke layanan berbayar." }, { status: 503 });
