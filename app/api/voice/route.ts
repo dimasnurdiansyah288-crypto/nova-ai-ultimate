@@ -24,6 +24,22 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    if (body.provider === "openrouter") {
+      const key = process.env.OPENROUTER_API_KEY;
+      if (!key) return NextResponse.json({ error: "OPENROUTER_API_KEY belum dipasang di Vercel." }, { status: 503 });
+      const model = typeof body.model === "string" && /^[a-zA-Z0-9._:-]+\\/[a-zA-Z0-9._:/-]+$/.test(body.model) ? body.model : "";
+      if (!model) return NextResponse.json({ error: "Pilih model suara OpenRouter yang valid." }, { status: 400 });
+      const response = await fetch("https://openrouter.ai/api/v1/audio/speech", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ model, input: text, voice: "alloy", response_format: "mp3" }),
+        signal: AbortSignal.timeout(55000)
+      });
+      if (!response.ok) { const detail = await response.text(); return NextResponse.json({ error: detail.slice(0, 500) || "OpenRouter gagal membuat suara." }, { status: response.status }); }
+      const audioBytes = await response.arrayBuffer();
+      const audio = `data:audio/mpeg;base64,${Buffer.from(audioBytes).toString("base64")}`;
+      return NextResponse.json({ status: "COMPLETED", audio, model: `${model} · OpenRouter`, note: "Audio dibuat melalui OpenRouter." });
+    }
     const key = process.env.FAL_KEY;
     if (!key) return NextResponse.json({ error: "FAL_KEY belum dipasang di Vercel Environment Variables." }, { status: 503 });
     const body = await req.json();
