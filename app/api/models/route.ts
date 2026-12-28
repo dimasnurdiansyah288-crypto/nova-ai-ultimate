@@ -31,7 +31,7 @@ function normalize(m: any) {
     promptPrice: prompt,
     completionPrice: completion,
     pricingSkus: skus,
-    isFree: free || String(m.id || "").endsWith(":free"),
+    isFree: free,
     provider: String(m.id || "").split("/")[0],
     supportedParameters: m.supported_parameters || {},
     supportedDurations: m.supported_durations || [],
