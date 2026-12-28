@@ -11,10 +11,10 @@ export async function GET(req: NextRequest) {
   if (denied) return denied;
   const blocked = guardRequest(req, "voice-status", 60, 60_000, 8 * 1024);
   if (blocked) return blocked;
-  const key = process.env.FAL_KEY;
-  if (!key) return NextResponse.json({ error: "FAL_KEY belum dipasang di Vercel." }, { status: 503 });
   const requestId = req.nextUrl.searchParams.get("requestId");
   if (!requestId || !/^[a-zA-Z0-9_-]{5,200}$/.test(requestId)) return NextResponse.json({ error: "requestId tidak valid." }, { status: 400 });
+  const key = process.env.FAL_KEY;
+  if (!key) return NextResponse.json({ error: "FAL_KEY belum dipasang di Vercel." }, { status: 503 });
   const headers = { Authorization: `Key ${key}` };
   const statusResponse = await fetch(`${BASE}/requests/${encodeURIComponent(requestId)}/status`, { headers, signal: AbortSignal.timeout(15000) });
   const status = await statusResponse.json();
