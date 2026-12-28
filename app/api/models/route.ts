@@ -20,7 +20,7 @@ function normalize(m: any) {
   const prompt = m?.pricing?.prompt ?? m?.pricing?.input ?? null;
   const completion = m?.pricing?.completion ?? m?.pricing?.output ?? null;
   const skus = m?.pricing_skus || {};
-  const free = m?.pricing ? Number(prompt || 0) === 0 && Number(completion || 0) === 0 : false;
+  const free = prompt !== null && prompt !== undefined && completion !== null && completion !== undefined && Number(prompt) === 0 && Number(completion) === 0;
   return {
     id: m.id,
     name: m.name || m.id,
