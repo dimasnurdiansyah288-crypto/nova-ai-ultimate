@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { guardRequest } from "../_lib/guard";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -89,6 +90,8 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const blocked = guardRequest(req, "chat", 12, 60_000, 256 * 1024);
+  if (blocked) return blocked;
   try {
     const body = await req.json();
     const messages = body.messages;
@@ -103,10 +106,10 @@ export async function POST(req: NextRequest) {
     const requested = typeof body.provider === "string" ? body.provider : "auto";
     const valid: ChatProvider[] = ["anthropic", "openai", "google", "openrouter"];
     if (requested !== "auto" && !valid.includes(requested as ChatProvider)) return NextResponse.json({ error: "Provider chat tidak dikenal." }, { status: 400 });
-    const order = requested === "auto"
-      ? (["anthropic", "openai", "google", "openrouter"] as ChatProvider[]).filter((provider) => available(provider))
+    const order: ChatProvider[] = requested === "auto"
+      ? (available("openrouter") ? ["openrouter"] : [])
       : [requested as ChatProvider];
-    if (!order.length) return NextResponse.json({ error: "Belum ada API key Chat yang dipasang. Tambahkan ANTHROPIC_API_KEY, OPENAI_API_KEY, GOOGLE_API_KEY, atau OPENROUTER_API_KEY di Vercel." }, { status: 503 });
+    if (!order.length) return NextResponse.json({ error: "NOVA Auto hanya memakai OpenRouter Free Router. Pasang OPENROUTER_API_KEY atau pilih provider secara manual. Provider manual dapat berbayar." }, { status: 503 });
 
     const errors: string[] = [];
     for (const provider of order) {
@@ -115,7 +118,7 @@ export async function POST(req: NextRequest) {
         continue;
       }
       try {
-        const selectedModel = provider === "openrouter" ? (typeof body.model === "string" && /^[a-zA-Z0-9._:-]+\/[a-zA-Z0-9._:/-]+$/.test(body.model) ? body.model : "openrouter/free") : MODELS[provider];
+        const selectedModel = provider === "openrouter" ? (requested === "auto" ? "openrouter/free" : (typeof body.model === "string" && /^[a-zA-Z0-9._:-]+\/[a-zA-Z0-9._:/-]+$/.test(body.model) ? body.model : "openrouter/free")) : MODELS[provider];
         const text = provider === "openrouter" ? await callOpenRouter(safeMessages, selectedModel) : await CALLS[provider](safeMessages);
         return NextResponse.json({ text, provider, model: selectedModel, fallback: requested === "auto" && provider !== order[0] });
       } catch (error) {
