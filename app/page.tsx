@@ -8,9 +8,10 @@ type Message = {
   content: string;
 };
 
-type Provider = 'anthropic' | 'openai' | 'google';
+type Provider = 'auto' | 'anthropic' | 'openai' | 'google';
 
 const providers: Record<Provider, { name: string; model: string }> = {
+  auto: { name: 'NOVA Auto', model: '' },
   anthropic: {
     name: 'Claude AI',
     model: 'claude-sonnet-4-20250514',
@@ -34,7 +35,7 @@ const menu = [
 
 export default function Home() {
   const [active, setActive] = useState('chat');
-  const [provider, setProvider] = useState<Provider>('google');
+  const [provider, setProvider] = useState<Provider>('auto');
   const [message, setMessage] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
@@ -49,6 +50,18 @@ export default function Home() {
   const [imageModelInfo, setImageModelInfo] = useState('');
   const [imageLoading, setImageLoading] = useState(false);
   const [imageError, setImageError] = useState('');
+  const [videoPrompt, setVideoPrompt] = useState('');
+  const [videoRequestId, setVideoRequestId] = useState('');
+  const [videoUrl, setVideoUrl] = useState('');
+  const [videoStatus, setVideoStatus] = useState('');
+  const [videoError, setVideoError] = useState('');
+  const [videoLoading, setVideoLoading] = useState(false);
+  const [voiceText, setVoiceText] = useState('');
+  const [voiceRequestId, setVoiceRequestId] = useState('');
+  const [voiceUrl, setVoiceUrl] = useState('');
+  const [voiceStatus, setVoiceStatus] = useState('');
+  const [voiceError, setVoiceError] = useState('');
+  const [voiceLoading, setVoiceLoading] = useState(false);
 
   useEffect(() => {
     try {
@@ -117,6 +130,53 @@ export default function Home() {
     }
   }
 
+
+
+  async function generateVideo() {
+    if (!videoPrompt.trim() || videoLoading) return;
+    setVideoLoading(true); setVideoError(''); setVideoUrl(''); setVideoStatus('Mengirim permintaan ke mesin video...');
+    try {
+      const response = await fetch('/api/video', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: videoPrompt.trim() }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Gagal memulai pembuatan video.');
+      setVideoRequestId(data.requestId);
+      setVideoStatus('Video sedang dibuat. Proses dapat memerlukan beberapa menit.');
+      for (let attempt = 0; attempt < 40; attempt++) {
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+        const statusResponse = await fetch('/api/video?requestId=' + encodeURIComponent(data.requestId));
+        const statusData = await statusResponse.json();
+        if (!statusResponse.ok) throw new Error(statusData.error || 'Gagal memeriksa status video.');
+        if (statusData.status === 'COMPLETED' && statusData.video) { setVideoUrl(statusData.video); setVideoStatus('Video selesai dibuat.'); return; }
+        if (statusData.status === 'FAILED') throw new Error('Mesin video gagal membuat hasil. Coba lagi.');
+        setVideoStatus('Sedang memproses video... (' + (attempt + 1) + '/40)');
+      }
+      setVideoStatus('Video masih diproses. ID pekerjaan: ' + data.requestId + '. Kamu bisa cek lagi nanti.');
+    } catch (error) { setVideoError(error instanceof Error ? error.message : 'Gagal membuat video.'); }
+    finally { setVideoLoading(false); }
+  }
+
+  async function generateVoice() {
+    if (!voiceText.trim() || voiceLoading) return;
+    setVoiceLoading(true); setVoiceError(''); setVoiceUrl(''); setVoiceStatus('Mengirim teks ke mesin suara...');
+    try {
+      const response = await fetch('/api/voice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: voiceText.trim() }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'Gagal memulai pembuatan suara.');
+      setVoiceRequestId(data.requestId);
+      setVoiceStatus('Suara sedang dibuat...');
+      for (let attempt = 0; attempt < 30; attempt++) {
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+        const statusResponse = await fetch('/api/voice?requestId=' + encodeURIComponent(data.requestId));
+        const statusData = await statusResponse.json();
+        if (!statusResponse.ok) throw new Error(statusData.error || 'Gagal memeriksa status audio.');
+        if (statusData.status === 'COMPLETED' && statusData.audio) { setVoiceUrl(statusData.audio); setVoiceStatus('Audio selesai dibuat. Suara ini dihasilkan oleh AI.'); return; }
+        if (statusData.status === 'FAILED') throw new Error('Mesin suara gagal membuat audio. Coba lagi.');
+        setVoiceStatus('Sedang membuat audio... (' + (attempt + 1) + '/30)');
+      }
+      setVoiceStatus('Audio masih diproses. ID pekerjaan: ' + data.requestId + '. Coba periksa lagi nanti.');
+    } catch (error) { setVoiceError(error instanceof Error ? error.message : 'Gagal membuat suara.'); }
+    finally { setVoiceLoading(false); }
+  }
 
   async function generateImage() {
     if (!imagePrompt.trim() || imageLoading) return;
@@ -212,6 +272,7 @@ export default function Home() {
               value={provider}
               onChange={(e) => setProvider(e.target.value as Provider)}
             >
+              <option value="auto">NOVA Auto · otomatis</option>
               <option value="google">Gemini</option>
               <option value="anthropic">Claude AI</option>
               <option value="openai">ChatGPT</option>
@@ -363,6 +424,30 @@ export default function Home() {
             {imageError && <p className="image-error">{imageError}</p>}
             {imageUrls.length > 0 && <div className="image-gallery">{imageUrls.map((url, index) => <div className="image-result" key={url}><img src={url} alt={`Hasil gambar AI ${index + 1}`} /><a href={url} target="_blank" rel="noreferrer">Buka gambar {index + 1} ukuran penuh</a></div>)}</div>}
             <p className="image-note">NOVA Image API mendukung beberapa mesin. Biaya dan kuota mengikuti penyedia yang kamu hubungkan di Vercel.</p>
+          </div>
+        ) : active === 'video' ? (
+          <div className="media-studio">
+            <div className="eyebrow">NOVA CREATIVE STUDIO</div>
+            <h1>AI <span>Video</span></h1>
+            <p>Jelaskan adegan, gerakan kamera, suasana, dan aksi yang ingin dibuat menjadi video.</p>
+            <textarea className="image-prompt" value={videoPrompt} onChange={(e) => setVideoPrompt(e.target.value)} placeholder="Contoh: seekor naga putih terbang di atas pegunungan bersalju, kamera mengikuti dari belakang, gerakan sinematik..." rows={5} />
+            <button className="image-generate" onClick={generateVideo} disabled={videoLoading || !videoPrompt.trim()}>{videoLoading ? 'Sedang membuat video...' : '✧ Buat Video'}</button>
+            {videoStatus && <p className="image-status">{videoStatus}</p>}
+            {videoError && <p className="image-error">{videoError}</p>}
+            {videoUrl && <div className="media-result"><video controls playsInline src={videoUrl} /><a href={videoUrl} target="_blank" rel="noreferrer">Buka video ukuran penuh</a></div>}
+            <p className="image-note">Mesin: Veo 3.1 Fast melalui fal.ai. Memerlukan FAL_KEY dan biaya pemakaian penyedia.</p>
+          </div>
+        ) : active === 'voice' ? (
+          <div className="media-studio">
+            <div className="eyebrow">NOVA CREATIVE STUDIO</div>
+            <h1>AI <span>Voice</span></h1>
+            <p>Ubah tulisan menjadi suara AI dengan NOVA Voice API.</p>
+            <textarea className="image-prompt" value={voiceText} onChange={(e) => setVoiceText(e.target.value)} placeholder="Tulis kalimat atau naskah yang ingin diubah menjadi suara..." rows={6} />
+            <button className="image-generate" onClick={generateVoice} disabled={voiceLoading || !voiceText.trim()}>{voiceLoading ? 'Sedang membuat suara...' : '♫ Buat Suara'}</button>
+            {voiceStatus && <p className="image-status">{voiceStatus}</p>}
+            {voiceError && <p className="image-error">{voiceError}</p>}
+            {voiceUrl && <div className="media-result"><audio controls src={voiceUrl} /><a href={voiceUrl} target="_blank" rel="noreferrer">Buka file audio</a></div>}
+            <p className="image-note">Mesin: MiniMax Speech-02 HD melalui fal.ai. Memerlukan FAL_KEY dan biaya pemakaian penyedia.</p>
           </div>
         ) : (
           <div className="coming">
@@ -669,6 +754,16 @@ export default function Home() {
         }
 
         .image-studio { width: calc(100% - 40px); max-width: 760px; margin: auto; padding: 55px 0; }
+        .media-studio { width: calc(100% - 40px); max-width: 760px; margin: auto; padding: 55px 0; }
+        .media-studio h1 { font-size: clamp(36px, 6vw, 54px); margin: 14px 0; letter-spacing: -2px; }
+        .media-studio h1 span { color: #e69b75; }
+        .media-studio > p { color: #999; line-height: 1.7; font-size: 14px; }
+        .media-studio .image-generate { margin-top: 14px; }
+        .media-result { margin-top: 24px; display: grid; gap: 12px; }
+        .media-result video { width: 100%; max-height: 520px; border-radius: 12px; background: #000; }
+        .media-result audio { width: 100%; }
+        .media-result a { color: #e69b75; font-size: 13px; }
+
         .image-studio h1 { font-size: clamp(36px, 6vw, 54px); margin: 14px 0; letter-spacing: -2px; }
         .image-studio h1 span { color: #e69b75; }
         .image-studio > p { color: #999; line-height: 1.7; font-size: 14px; }
