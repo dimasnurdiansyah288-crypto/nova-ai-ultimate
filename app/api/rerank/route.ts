@@ -16,10 +16,12 @@ export async function POST(req: NextRequest) {
     const model = typeof body.model === "string" ? body.model : "";
     if (!/^[a-zA-Z0-9._:-]+\/[a-zA-Z0-9._:/-]+$/.test(model)) return NextResponse.json({ error: "Model rerank tidak valid." }, { status: 400 });
     if (typeof body.query !== "string" || !body.query.trim() || body.query.length > 8000 || !Array.isArray(body.documents) || body.documents.length === 0 || body.documents.length > 100 || body.documents.some((d: unknown) => typeof d !== "string" || d.length > 12000)) return NextResponse.json({ error: "Isi query dan daftar documents wajib diisi." }, { status: 400 });
+    const topN = body.top_n === undefined ? undefined : Number(body.top_n);
+    if (topN !== undefined && (!Number.isInteger(topN) || topN < 1 || topN > body.documents.length)) return NextResponse.json({ error: "top_n harus bilangan bulat antara 1 dan jumlah dokumen." }, { status: 400 });
     const response = await fetch("https://openrouter.ai/api/v1/rerank", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model, query: body.query, documents: body.documents, top_n: body.top_n }),
+      body: JSON.stringify({ model, query: body.query, documents: body.documents, ...(topN === undefined ? {} : { top_n: topN }) }),
       signal: AbortSignal.timeout(45000)
     });
     const data = await response.json();
