@@ -42,6 +42,7 @@ export default function Home() {
   const [imagePrompt, setImagePrompt] = useState('');
   const [imageUrls, setImageUrls] = useState<string[]>([]);
   const [imageCount, setImageCount] = useState(4);
+  const [imageModelInfo, setImageModelInfo] = useState('');
   const [imageLoading, setImageLoading] = useState(false);
   const [imageError, setImageError] = useState('');
 
@@ -114,6 +115,7 @@ export default function Home() {
     setImageLoading(true);
     setImageError('');
     setImageUrls([]);
+    setImageModelInfo('');
     try {
       const start = await fetch('/api/image', {
         method: 'POST',
@@ -128,6 +130,7 @@ export default function Home() {
         throw new Error(`API gambar mengembalikan halaman HTML (HTTP ${start.status}). Deployment Vercel mungkin belum selesai atau route /api/image belum aktif. Coba refresh beberapa menit lagi.`);
       }
       if (!start.ok || !started.id) throw new Error(started.error || 'Tidak dapat memulai generasi gambar.');
+      setImageModelInfo(Array.isArray(started.selectedModels) && started.selectedModels.length ? 'Model: ' + started.selectedModels.join(', ') : 'Model terbaik yang tersedia otomatis dipilih oleh AI Horde.');
       for (let attempt = 0; attempt < 90; attempt++) {
         await new Promise((resolve) => setTimeout(resolve, 3000));
         const checkResponse = await fetch('/api/image?id=' + encodeURIComponent(started.id), { cache: 'no-store' });
@@ -319,6 +322,7 @@ export default function Home() {
               </button>
             </div>
             {imageLoading && <p className="image-status">Sedang mencari GPU yang tersedia. Waktu antrean dapat berubah-ubah.</p>}
+            {imageModelInfo && <p className="image-status">{imageModelInfo}</p>}
             {imageError && <p className="image-error">{imageError}</p>}
             {imageUrls.length > 0 && <div className="image-gallery">{imageUrls.map((url, index) => <div className="image-result" key={url}><img src={url} alt={`Hasil gambar AI ${index + 1}`} /><a href={url} target="_blank" rel="noreferrer">Buka gambar {index + 1} ukuran penuh</a></div>)}</div>}
             <p className="image-note">Menggunakan AI Horde komunitas gratis. Kecepatan dan ketersediaan bergantung pada antrean GPU.</p>
