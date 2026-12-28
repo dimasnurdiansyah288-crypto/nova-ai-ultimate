@@ -85,7 +85,7 @@ const CALLS: Record<Exclude<ChatProvider, "openrouter">, (messages: any[]) => Pr
 export async function GET() {
   return NextResponse.json({
     service: "NOVA Chat API",
-    providers: { anthropic: available("anthropic"), openai: available("openai"), google: available("google"), openrouter: available("openrouter") },
+    providers: { anthropic: false, openai: false, google: false, openrouter: available("openrouter") },
     default: "auto"
   });
 }
