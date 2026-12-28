@@ -15,20 +15,20 @@ Free-first means prefer free/open models and local/browser capabilities, show co
 
 1. API health endpoint — **Existing**: `/api/status`.
 2. Server-side provider secret handling — **Existing**: keys are read in API routes.
-3. Automated build verification — **Planned**: GitHub Actions.
-4. API smoke tests — **Planned**: validate health and request errors without spending credits.
+3. Automated build verification — **Existing**: GitHub Actions build job.
+4. API smoke tests — **Existing**: health, auth gates, protected endpoint checks, and cross-site origin rejection without spending provider credits.
 5. Central error format and request IDs — **Planned**.
-6. Server-side request validation — **Partial**: present on several routes; standardize all routes.
-7. Rate limiting and abuse prevention — **Planned**.
+6. Server-side request validation — **Partial**: input limits and type checks exist; continue standardizing malformed-body handling.
+7. Rate limiting and abuse prevention — **Partial**: origin checks, payload caps, and per-instance limits; shared distributed limiter still needed.
 8. Per-provider timeout and retry policy — **Partial**.
 9. Cost/free-tier labels and paid-action confirmation — **Partial**: model pricing metadata exists; add confirmation UX.
 10. Mobile-first accessibility and performance checks — **Partial**.
 
 ## Chat and model intelligence
 
-11. Multi-provider chat — **Existing**: Google, Anthropic, OpenAI, OpenRouter.
+11. Multi-provider chat — **Existing**: Google, Anthropic, OpenAI, OpenRouter; NOVA Auto is restricted to the OpenRouter free router.
 12. Live model catalog — **Existing**: `/api/models`.
-13. NOVA Auto provider fallback — **Existing**.
+13. NOVA Auto provider fallback — **Partial**: free-only OpenRouter route; paid fallback is intentionally disabled.
 14. Selectable OpenRouter chat model — **Existing**.
 15. Model comparison side-by-side — **Planned**.
 16. AI response regenerate — **Planned**.
@@ -130,7 +130,7 @@ Free-first means prefer free/open models and local/browser capabilities, show co
 
 ## Accounts, ecosystem, and launch readiness
 
-91. Sign-up/sign-in — **Planned**.
+91. Sign-up/sign-in — **Partial**: single shared-password access gate with signed HttpOnly sessions; individual accounts are still planned.
 92. User profiles and preferences — **Planned**.
 93. Database-backed chat history — **Planned**.
 94. Workspace sharing/collaboration — **Planned**.
@@ -139,7 +139,7 @@ Free-first means prefer free/open models and local/browser capabilities, show co
 97. Admin usage and cost dashboard — **Planned**.
 98. AI marketplace/plugin directory — **Planned**.
 99. Scheduled workflows/automations — **Planned**.
-100. Production launch checklist, monitoring, backup, privacy, and deletion controls — **Planned**.
+100. Production launch checklist, monitoring, backup, privacy, and deletion controls — **Partial**: API gate and basic request protection added; shared rate limiting, monitoring, backups, and privacy/deletion controls remain.
 
 ## Implementation order
 
