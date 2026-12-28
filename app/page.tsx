@@ -566,20 +566,6 @@ export default function Home() {
             <p>Jelaskan adegan, gerakan kamera, suasana, dan aksi yang ingin dibuat menjadi video.</p>
             <p className="image-note">Mode gratis: generator video cloud yang aman tanpa biaya belum tersedia. Semua generator berbayar dinonaktifkan; NOVA tidak akan mengirim permintaan yang dapat menagih biaya.</p>
             <textarea className="image-prompt" value={videoPrompt} onChange={(e) => setVideoPrompt(e.target.value)} placeholder="Contoh: seekor naga putih terbang di atas pegunungan bersalju, kamera mengikuti dari belakang, gerakan sinematik..." rows={5} />
-            <div className="image-options">
-              <label>Mesin video
-                <select value={videoProvider} onChange={(e) => { setVideoProvider(e.target.value); setVideoCostConfirmed(false); }} disabled={videoLoading}>
-                  <option value="fal">Veo 3.1 Fast · fal.ai (berpotensi berbayar)</option>
-                  <option value="openrouter">OpenRouter · Multi-model</option>
-                </select>
-              </label>
-              {videoProvider === 'openrouter' && <label>Model video
-                <select value={videoModel} onChange={(e) => { setVideoModel(e.target.value); setVideoCostConfirmed(false); }} disabled={videoLoading}>
-                  {videoModels.map((model) => <option key={model.id} value={model.id}>{model.name}{model.isFree ? ' · FREE' : ' · berbayar/cek harga'}</option>)}
-                </select>
-              </label>}
-            </div>
-            <label className="cost-confirm"><input type="checkbox" checked={videoCostConfirmed} onChange={(e) => setVideoCostConfirmed(e.target.checked)} /> Saya memahami pembuatan video dapat dikenakan biaya/kuota oleh provider.</label>
             <button className="image-generate" disabled>Generator video gratis belum tersedia</button>
             {videoStatus && <p className="image-status">{videoStatus}</p>}
             {videoError && <p className="image-error">{videoError}</p>}
@@ -596,16 +582,9 @@ export default function Home() {
               <input type="file" accept="audio/*,.mp3,.wav,.m4a,.webm,.ogg" onChange={(e) => setAudioFile(e.target.files?.[0] || null)} disabled={transcriptionLoading} />
             </label>
             {audioFile && <p className="image-status">{audioFile.name} · {(audioFile.size / 1024 / 1024).toFixed(2)} MB</p>}
-            <label className="catalog-label">Model transkripsi
-              <select className="provider" value={transcriptionModel} onChange={(e) => { setTranscriptionModel(e.target.value); setTranscriptionCostConfirmed(false); }} disabled={transcriptionLoading}>
-                {transcriptionModels.map((model) => <option key={model.id} value={model.id}>{model.name}{model.isFree ? ' · FREE' : ' · berbayar/cek harga'}</option>)}
-              </select>
-            </label>
-            <label className="cost-confirm"><input type="checkbox" checked={transcriptionCostConfirmed} onChange={(e) => setTranscriptionCostConfirmed(e.target.checked)} /> Saya memahami transkripsi dapat memakai kuota atau biaya provider.</label>
             <button className="image-generate" disabled>Transkripsi gratis belum tersedia</button>
             {transcriptionError && <p className="image-error">{transcriptionError}</p>}
             {transcriptionText && <div className="catalog-item"><b>Hasil transkripsi</b><p>{transcriptionText}</p><button className="image-generate" onClick={() => navigator.clipboard.writeText(transcriptionText)}>Salin teks</button></div>}
-            <p className="image-note">Memerlukan OPENROUTER_API_KEY. Batas file 4 MB pada deployment Vercel standar. Biaya mengikuti model transkripsi.</p>
           </div>
         ) : active === 'models' ? (
           <div className="media-studio">
@@ -645,20 +624,6 @@ export default function Home() {
             <p>Ubah tulisan menjadi suara AI dengan NOVA Voice API.</p>
             <p className="image-note">Generator suara cloud berbayar dinonaktifkan. NOVA tidak akan membuat permintaan yang dapat menagih biaya.</p>
             <textarea className="image-prompt" value={voiceText} onChange={(e) => setVoiceText(e.target.value)} placeholder="Tulis kalimat atau naskah yang ingin diubah menjadi suara..." rows={6} />
-            <div className="image-options">
-              <label>Mesin suara
-                <select value={voiceProvider} onChange={(e) => { setVoiceProvider(e.target.value); setVoiceCostConfirmed(false); }} disabled={voiceLoading}>
-                  <option value="fal">MiniMax Speech · fal.ai</option>
-                  <option value="openrouter">OpenRouter · Multi-model</option>
-                </select>
-              </label>
-              {voiceProvider === 'openrouter' && <label>Model suara
-                <select value={voiceModel} onChange={(e) => { setVoiceModel(e.target.value); setVoiceCostConfirmed(false); }} disabled={voiceLoading}>
-                  {voiceModels.map((model) => <option key={model.id} value={model.id}>{model.name}{model.isFree ? ' · FREE' : ' · berbayar/cek harga'}</option>)}
-                </select>
-              </label>}
-            </div>
-            <label className="cost-confirm"><input type="checkbox" checked={voiceCostConfirmed} onChange={(e) => setVoiceCostConfirmed(e.target.checked)} /> Saya memahami pembuatan suara dapat dikenakan biaya/kuota oleh provider.</label>
             <button className="image-generate" disabled>Generator suara gratis belum tersedia</button>
             {voiceStatus && <p className="image-status">{voiceStatus}</p>}
             {voiceError && <p className="image-error">{voiceError}</p>}
