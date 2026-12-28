@@ -1,31 +1,58 @@
-# NOVA AI — starter project
+# NOVA AI
 
-A responsive multi-provider AI chat starter for desktop and mobile.
+NOVA AI is a mobile-friendly, multi-provider AI workspace. It uses NOVA-owned server routes to connect to third-party AI providers; it does not host or train every model itself.
 
-## Requirements
-- Node.js 20.9+
-- API key from at least one provider: Anthropic, OpenAI, or Google AI Studio.
+## Current repository capabilities
+
+- AI chat with provider selection and NOVA Auto fallback.
+- OpenRouter live model directory.
+- Image generation adapters and image workspace.
+- Video generation queue and status checking.
+- Text-to-speech and audio transcription workspaces.
+- Server-side API routes for model catalog, status, embeddings, and reranking.
+- Browser-local chat history.
+
+Provider availability depends on server environment variables, account eligibility, provider quotas, and model pricing. A model listed in the catalog is not necessarily free or enabled for every account.
+
+## Free-first policy
+
+NOVA prioritizes free model options where available. Paid operations must be clearly identified and must not be selected as a silent fallback for a user who chose a free-only path. Image, video, and audio generation often have separate provider costs or quotas. Automated tests must never spend provider credits.
 
 ## Run locally
-1. Extract the ZIP and open the project folder in a terminal.
-2. Run `npm install`.
-3. Copy `.env.example` to `.env.local`.
-4. Add the API key(s) you have to `.env.local`.
-5. Run `npm run dev`.
-6. Open http://localhost:3000.
 
-## API keys
-- Anthropic: https://console.anthropic.com/
-- OpenAI: https://platform.openai.com/api-keys
-- Google AI Studio: https://aistudio.google.com/app/apikey
+Requirements: Node.js 20.9 or newer.
 
-Keys stay on the server in `.env.local`; do not expose them in client-side code or commit `.env.local`.
+1. Install dependencies: `npm install`
+2. Create `.env.local` from your local environment template, if available.
+3. Add provider keys only to `.env.local`; never commit that file.
+4. Start the development server: `npm run dev`
+5. Open `http://localhost:3000`.
 
-## Included
-- Responsive chat interface and sidebar
-- Provider/model selector (Claude, GPT, Gemini)
-- Server-side API route for all three providers
-- New conversation flow, temporary in-memory chat history, copy response, theme toggle
+## Environment variables
 
-## Important next steps before public launch
-This is a starter, not a production-ready hosted service. Add authentication, persistent database storage, rate limiting, usage/billing controls, streaming responses, robust markdown rendering, file upload processing, and abuse protection. Model availability and pricing depend on each provider and account. API usage may incur charges.
+Optional provider keys are configured server-side:
+
+- `OPENROUTER_API_KEY`
+- `GOOGLE_API_KEY`
+- `ANTHROPIC_API_KEY`
+- `OPENAI_API_KEY`
+- `FAL_KEY`
+- `REPLICATE_API_TOKEN`
+
+Never place provider secrets in browser code, public repository files, screenshots, or chat messages.
+
+## Verification
+
+- Build: `npm run build`
+- API smoke tests against a running NOVA server: `npm run test:smoke`
+- The smoke tests validate the status endpoint and basic invalid-input responses. They do not call paid model-generation endpoints.
+
+GitHub Actions runs the build and smoke checks on pushes and pull requests to `main`.
+
+## Roadmap
+
+See [docs/NOVA_ROADMAP.md](docs/NOVA_ROADMAP.md) for the 100-feature roadmap and implementation status. Existing code is marked separately from partial and planned work.
+
+## Deployment note
+
+A successful GitHub commit or CI build does not mean Vercel has deployed it. Confirm the Vercel deployment status separately. If Vercel's deployment quota is exhausted, the GitHub changes remain saved while the hosted site may continue serving the previous version.
