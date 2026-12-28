@@ -2,9 +2,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Script from 'next/script';
-
-declare global { interface Window { puter?: any; } }
 
 type Message = {
   role: 'user' | 'assistant';
@@ -47,6 +44,8 @@ export default function Home() {
   const [imageRatio, setImageRatio] = useState('1:1');
   const [imageStyle, setImageStyle] = useState('realistic');
   const [imageMood, setImageMood] = useState('cinematic');
+  const [imageEngine, setImageEngine] = useState('auto');
+  const [imageEngines, setImageEngines] = useState<Record<string, boolean>>({});
   const [imageModelInfo, setImageModelInfo] = useState('');
   const [imageLoading, setImageLoading] = useState(false);
   const [imageError, setImageError] = useState('');
@@ -63,6 +62,10 @@ export default function Home() {
   useEffect(() => {
     localStorage.setItem('nova-chat', JSON.stringify(messages));
   }, [messages]);
+
+  useEffect(() => {
+    fetch('/api/image').then((res) => res.json()).then((data) => setImageEngines(data.engines || {})).catch(() => setImageEngines({}));
+  }, []);
 
   async function sendMessage() {
     if (!message.trim() || loading) return;
@@ -122,38 +125,27 @@ export default function Home() {
     setImageUrls([]);
     setImageModelInfo('');
     try {
-      if (!window.puter?.ai?.txt2img) throw new Error('Puter.js belum siap. Muat ulang halaman lalu coba lagi.');
-      const styles: Record<string,string> = {
-        realistic:'photorealistic, realistic textures', anime:'Japanese anime illustration',
-        cartoon:'high-quality cartoon illustration', '3d':'high-quality 3D render',
-        fantasy:'fantasy art style', cyberpunk:'cyberpunk neon visual style',
-        watercolor:'watercolor painting', pixel:'pixel art',
-        illustration:'detailed digital illustration', cinematic:'cinematic film still',
-        'clay-3d':'clay 3D animation style', comic:'comic book illustration'
-      };
-      const moods: Record<string,string> = {
-        cinematic:'dramatic cinematic lighting', bright:'bright cheerful lighting',
-        dark:'dark mysterious atmosphere', dreamy:'soft dreamy lighting',
-        sunset:'warm golden-hour sunset lighting', neon:'vivid neon lighting'
-      };
-      const finalPrompt = [
-        'Create exactly one image. Treat the user description as the source of truth. Follow its subject, people and objects, actions, appearance, clothing, setting and composition closely. Do not replace the subject or invent unrelated content.',
-        'USER DESCRIPTION:', imagePrompt.trim(),
-        'VISUAL STYLE: ' + (styles[imageStyle] || styles.realistic) + '. This changes rendering only, not the described content.',
-        'LIGHTING: ' + (moods[imageMood] || moods.cinematic) + '.'
-      ].join('\n\n');
-      setImageModelInfo('Menghubungkan ke Puter AI. Jika diminta, masuk ke akun Puter.');
-      const result = await window.puter.ai.txt2img(finalPrompt, {
-        model:'gpt-image-2.6-flare', quality:'high', aspect_ratio:imageRatio
+      const response = await fetch('/api/image', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          prompt: imagePrompt.trim(),
+          ratio: imageRatio,
+          style: imageStyle,
+          mood: imageMood,
+          engine: imageEngine
+        })
       });
-      const src = result?.src || '';
-      if (!src) throw new Error('Puter tidak mengembalikan gambar. Silakan coba lagi.');
-      setImageUrls([src]);
-      setImageModelInfo('Dibuat melalui Puter AI · GPT Image. Penggunaan mengikuti akun Puter kamu.');
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'NOVA Image API gagal membuat gambar.');
+      if (!Array.isArray(data.images) || !data.images[0]) throw new Error('Mesin AI tidak mengembalikan gambar.');
+      setImageUrls(data.images);
+      setImageModelInfo(data.note || 'Gambar berhasil dibuat melalui NOVA Image API.');
     } catch (error) {
-      setImageError(error instanceof Error ? error.message : 'Gagal membuat gambar.');
-      setImageModelInfo('');
-    } finally { setImageLoading(false); }
+      setImageError(error instanceof Error ? error.message : 'Gagal membuat gambar. Silakan coba lagi.');
+    } finally {
+      setImageLoading(false);
+    }
   }
 
   function newChat() {
@@ -165,8 +157,6 @@ export default function Home() {
   const currentMenu = menu.find((item) => item.id === active);
 
   return (
-    <>
-    <Script src="https://js.puter.com/v2/" strategy="afterInteractive" />
     <main className="nova">
       <aside className={`sidebar ${sidebar ? 'show' : ''}`}>
         <div className="brand">
@@ -315,6 +305,16 @@ export default function Home() {
               rows={4}
             />
             <div className="image-options">
+              <label>Mesin AI
+                <select value={imageEngine} onChange={(e) => setImageEngine(e.target.value)} disabled={imageLoading}>
+                  <option value="auto">Otomatis · rekomendasi</option>
+                  <option value="fal" disabled={!imageEngines.fal}>FLUX Schnell · fal.ai {!imageEngines.fal ? '(API key belum dipasang)' : ''}</option>
+                  <option value="replicate" disabled={!imageEngines.replicate}>FLUX Schnell · Replicate {!imageEngines.replicate ? '(API key belum dipasang)' : ''}</option>
+                  <option value="openai" disabled={!imageEngines.openai}>GPT Image · OpenAI {!imageEngines.openai ? '(API key belum dipasang)' : ''}</option>
+                  <option value="google" disabled={!imageEngines.google}>Gemini Image · Google {!imageEngines.google ? '(API key belum dipasang)' : ''}</option>
+                  <option value="pollinations">Pollinations · fallback publik</option>
+                </select>
+              </label>
               <label>Rasio gambar
                 <select value={imageRatio} onChange={(e) => setImageRatio(e.target.value)} disabled={imageLoading}>
                   <option value="9:16">Portrait · 9:16 (Story / Reels)</option>
@@ -358,11 +358,11 @@ export default function Home() {
                 {imageLoading ? 'Sedang membuat gambar...' : '✧ Buat Gambar'}
               </button>
             </div>
-            {imageLoading && <p className="image-status">Sedang membuat gambar melalui Puter AI. Jangan tutup halaman.</p>}
+            {imageLoading && <p className="image-status">NOVA Image API sedang menghubungkan ke mesin AI yang tersedia. Jangan tutup halaman.</p>}
             {imageModelInfo && <p className="image-status">{imageModelInfo}</p>}
             {imageError && <p className="image-error">{imageError}</p>}
             {imageUrls.length > 0 && <div className="image-gallery">{imageUrls.map((url, index) => <div className="image-result" key={url}><img src={url} alt={`Hasil gambar AI ${index + 1}`} /><a href={url} target="_blank" rel="noreferrer">Buka gambar {index + 1} ukuran penuh</a></div>)}</div>}
-            <p className="image-note">Menggunakan Puter AI. Puter dapat meminta kamu masuk; penggunaan mengikuti ketentuan dan biaya akun Puter.</p>
+            <p className="image-note">NOVA Image API mendukung beberapa mesin. Biaya dan kuota mengikuti penyedia yang kamu hubungkan di Vercel.</p>
           </div>
         ) : (
           <div className="coming">
@@ -737,6 +737,5 @@ export default function Home() {
         }
       `}</style>
     </main>
-    </>
   );
 }
