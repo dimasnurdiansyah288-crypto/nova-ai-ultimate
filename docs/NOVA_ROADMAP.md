@@ -99,12 +99,12 @@ Free-only mode means only explicitly zero-priced models and no-charge public/bro
 
 ## Documents and knowledge
 
-61. Document upload and chat — **Partial**: local .txt, .md, .csv, and .json text attachments up to 100 KB are inserted into the chat draft; PDF/DOCX parsing remains planned.
-62. DOCX reading and drafting — **Planned**.
+61. Document upload and chat — **Partial**: local .txt, .md, .csv, and .json text attachments up to 100 KB plus PDF/DOCX text extraction up to 5 MB are inserted into the chat draft; extracted text is capped at 12,000 characters and only sent after user submission.
+62. DOCX reading and drafting — **Partial**: local DOCX raw-text extraction is implemented with Mammoth; document drafting/export remains planned.
 63. Spreadsheet analysis — **Planned**.
 64. Presentation generation — **Planned**.
 65. Document summarization — **Planned**.
-66. OCR for scanned documents — **Planned**.
+66. OCR for scanned documents — **Planned**: scanned PDFs without a selectable text layer are not yet supported.
 67. Knowledge base per workspace — **Planned**.
 68. Embeddings API — **Route retained but cloud requests blocked in free-only mode until zero pricing is verified.**
 69. Reranking API — **Route retained but cloud requests blocked in free-only mode until zero pricing is verified.**
