@@ -65,8 +65,10 @@ export default function Home() {
   const [historyQuery, setHistoryQuery] = useState('');
   const [historyReady, setHistoryReady] = useState(false);
   const [storageWarning, setStorageWarning] = useState('');
+  const [historyNotice, setHistoryNotice] = useState('');
   const [loading, setLoading] = useState(false);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const importInputRef = useRef<HTMLInputElement | null>(null);
   const [sidebar, setSidebar] = useState(false);
   const [imagePrompt, setImagePrompt] = useState('');
   const [imageUrls, setImageUrls] = useState<string[]>([]);
@@ -433,6 +435,76 @@ export default function Home() {
     });
   }
 
+  async function importHistoryBackup(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) {
+      setHistoryNotice('File cadangan terlalu besar. Maksimal 2 MB.');
+      return;
+    }
+
+    try {
+      const parsed: unknown = JSON.parse(await file.text());
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('Format file JSON tidak valid.');
+      }
+      const backup = parsed as Record<string, unknown>;
+      if (backup.schemaVersion !== 1) {
+        throw new Error('Versi cadangan tidak didukung. Gunakan file ekspor NOVA AI versi 1.');
+      }
+
+      const importedChats: SavedChat[] = [];
+      if (Array.isArray(backup.archivedChats)) {
+        for (const candidate of backup.archivedChats.slice(0, 10)) {
+          if (!isSavedChat(candidate)) continue;
+          const safeMessages = candidate.messages.slice(-200);
+          if (!safeMessages.length || safeMessages.some((item) => item.content.length > 20_000)) continue;
+          importedChats.push({
+            id: candidate.id.slice(0, 100),
+            title: candidate.title.replace(/\s+/g, ' ').trim().slice(0, 80) || 'Percakapan impor',
+            messages: safeMessages,
+            updatedAt: Number.isFinite(candidate.updatedAt) ? candidate.updatedAt : Date.now(),
+          });
+        }
+      }
+
+      const activeCandidates = Array.isArray(backup.activeMessages)
+        ? backup.activeMessages
+        : Array.isArray(backup.messages) ? backup.messages : [];
+      const activeMessages = activeCandidates.filter(isMessage).slice(-200);
+      if (activeMessages.some((item) => item.content.length > 20_000)) {
+        throw new Error('Cadangan berisi pesan yang melebihi batas 20.000 karakter.');
+      }
+      if (activeMessages.length) {
+        const firstPrompt = activeMessages.find((item) => item.role === 'user')?.content || 'Percakapan impor';
+        const exportedAt = typeof backup.exportedAt === 'string' ? backup.exportedAt.slice(0, 40) : String(Date.now());
+        importedChats.unshift({
+          id: 'imported-' + exportedAt,
+          title: firstPrompt.replace(/\s+/g, ' ').trim().slice(0, 80) || 'Percakapan impor',
+          messages: activeMessages,
+          updatedAt: Date.now(),
+        });
+      }
+
+      if (!importedChats.length) {
+        throw new Error('Tidak ada percakapan valid yang ditemukan di file cadangan.');
+      }
+
+      setArchivedChats((current) => {
+        const seen = new Set<string>();
+        return [...importedChats, ...current].filter((chat) => {
+          if (seen.has(chat.id)) return false;
+          seen.add(chat.id);
+          return true;
+        }).slice(0, 10);
+      });
+      setHistoryNotice(importedChats.length + ' percakapan berhasil dipulihkan ke arsip. Chat yang sedang terbuka tidak ditimpa; maksimal 10 arsip disimpan di perangkat ini.');
+    } catch (error) {
+      setHistoryNotice(error instanceof Error ? error.message : 'Gagal membaca file cadangan.');
+    }
+  }
+
   function exportChat() {
     if (!messages.length) return;
     const transcript = [
@@ -679,16 +751,14 @@ export default function Home() {
                 </div>
               </div>
               <p className="disclaimer">NOVA AI dapat membuat kesalahan. Periksa informasi penting. Pesan diproses melalui OpenRouter Free Router; jangan kirim kata sandi, API key, atau data rahasia.</p>
-              {messages.length > 0 && (
-                <div className="export-actions">
-                  <button className="export-chat" onClick={exportChat}>↓ Ekspor (.md)</button>
-                  <button className="export-chat" onClick={exportChatJson}>↓ Ekspor (.json)</button>
-                  <button className="export-chat" onClick={exportHistoryBackup}>↓ Cadangkan semua riwayat</button>
-                </div>
-              )}
-              {messages.length === 0 && archivedChats.length > 0 && (
-                <button className="export-chat" onClick={exportHistoryBackup}>↓ Cadangkan semua riwayat</button>
-              )}
+              <div className="export-actions">
+                {messages.length > 0 && <button className="export-chat" onClick={exportChat}>↓ Ekspor (.md)</button>}
+                {messages.length > 0 && <button className="export-chat" onClick={exportChatJson}>↓ Ekspor (.json)</button>}
+                {(messages.length > 0 || archivedChats.length > 0) && <button className="export-chat" onClick={exportHistoryBackup}>↓ Cadangkan semua riwayat</button>}
+                <button className="export-chat" onClick={() => importInputRef.current?.click()}>↑ Pulihkan cadangan (.json)</button>
+                <input ref={importInputRef} type="file" accept=".json,application/json" hidden onChange={(event) => void importHistoryBackup(event)} aria-label="Pilih file cadangan NOVA AI" />
+              </div>
+              {historyNotice && <p className="history-notice" role="status">{historyNotice}</p>}
               {messages.length > 60 && <p className="history-notice">Percakapan panjang: 60 pesan terakhir dikirim sebagai konteks ke model. Riwayat lokal tetap menyimpan hingga 200 pesan.</p>}
               {storageWarning && <p className="history-warning" role="status">{storageWarning}</p>}
             </div>
