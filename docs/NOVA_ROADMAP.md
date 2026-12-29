@@ -31,8 +31,8 @@ Free-only mode means only explicitly zero-priced models and no-charge public/bro
 13. NOVA Auto provider fallback — **Existing**: only OpenRouter Free Router; paid fallback is blocked.
 14. Selectable OpenRouter chat model — **Existing**.
 15. Model comparison side-by-side — **Planned**.
-16. AI response regenerate — **Planned**.
-17. Stop generation — **Planned**.
+16. AI response regenerate — **Partial**: regenerate the latest user prompt with preceding context.
+17. Stop generation — **Partial**: abort the browser request and propagate its signal to the provider fetch; partial token streaming is not available.
 18. Streaming responses — **Planned**.
 19. Markdown/code rendering and copy actions — **Partial**.
 20. Conversation export — **Partial**: export the active conversation as Markdown; multi-conversation export/import remains planned.
