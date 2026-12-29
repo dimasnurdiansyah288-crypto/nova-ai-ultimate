@@ -356,7 +356,7 @@ export default function Home() {
   function archiveConversation(conversationMessages: Message[]) {
     if (!conversationMessages.length) return;
     const firstUserMessage = conversationMessages.find((item) => item.role === 'user')?.content || 'Percakapan baru';
-    const title = firstUserMessage.replace(/\\s+/g, ' ').trim().slice(0, 60) || 'Percakapan baru';
+    const title = firstUserMessage.replace(/\s+/g, ' ').trim().slice(0, 60) || 'Percakapan baru';
     const archived: SavedChat = {
       id: Date.now().toString() + '-' + Math.random().toString(36).slice(2, 8),
       title,
