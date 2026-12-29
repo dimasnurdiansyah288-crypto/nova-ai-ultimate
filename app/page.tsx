@@ -47,11 +47,7 @@ export default function Home() {
   const [imageStyle, setImageStyle] = useState('realistic');
   const [imageMood, setImageMood] = useState('cinematic');
   const [imageEngine, setImageEngine] = useState('auto');
-  const [imageEngines, setImageEngines] = useState<Record<string, boolean>>({});
-  const [imageModels, setImageModels] = useState<Array<{id:string;name:string;isFree:boolean;promptPrice:string|null;completionPrice:string|null}>>([]);
-  const [imageModel, setImageModel] = useState('');
   const [imageModelInfo, setImageModelInfo] = useState('');
-  const [imageCostConfirmed, setImageCostConfirmed] = useState(false);
   const [imageLoading, setImageLoading] = useState(false);
   const [imageError, setImageError] = useState('');
   const [videoPrompt, setVideoPrompt] = useState('');
@@ -125,11 +121,6 @@ export default function Home() {
   }, [messages, historyReady]);
 
   useEffect(() => {
-    fetch('/api/image').then((res) => res.json()).then((data) => setImageEngines(data.engines || {})).catch(() => setImageEngines({}));
-  }, []);
-
-  useEffect(() => {
-    fetch('/api/models?modality=image').then((res) => res.json()).then((data) => { const models = Array.isArray(data.models) ? data.models : []; setImageModels(models); if (models.length) setImageModel(models[0].id); }).catch(() => setImageModels([]));
     fetch('/api/models?modality=video').then((res) => res.json()).then((data) => { const models = Array.isArray(data.models) ? data.models : []; setVideoModels(models); if (models.length) setVideoModel(models[0].id); }).catch(() => setVideoModels([]));
     fetch('/api/models?modality=speech').then((res) => res.json()).then((data) => { const models = Array.isArray(data.models) ? data.models : []; setVoiceModels(models); if (models.length) setVoiceModel(models[0].id); }).catch(() => setVoiceModels([]));
     fetch('/api/models?modality=transcription').then((res) => res.json()).then((data) => { const models = Array.isArray(data.models) ? data.models : []; setTranscriptionModels(models); if (models.length) setTranscriptionModel(models[0].id); }).catch(() => setTranscriptionModels([]));
@@ -310,7 +301,6 @@ export default function Home() {
           style: imageStyle,
           mood: imageMood,
           engine: imageEngine,
-          model: imageModel
         })
       });
       const data = await response.json();
@@ -514,11 +504,6 @@ export default function Home() {
                   <option value="pollinations">Pollinations · layanan publik gratis</option>
                 </select>
               </label>
-              {imageEngine === 'openrouter' && <label>Model gambar
-                <select value={imageModel} onChange={(e) => { setImageModel(e.target.value); setImageCostConfirmed(false); }} disabled={imageLoading}>
-                  {imageModels.map((model) => <option key={model.id} value={model.id}>{model.name}{model.isFree ? ' · FREE' : ' · berbayar/cek harga'}</option>)}
-                </select>
-              </label>}
               <label>Rasio gambar
                 <select value={imageRatio} onChange={(e) => setImageRatio(e.target.value)} disabled={imageLoading}>
                   <option value="9:16">Portrait · 9:16 (Story / Reels)</option>
@@ -556,10 +541,9 @@ export default function Home() {
                 </select>
               </label>
             </div>
-            {imageEngine !== "auto" && imageEngine !== "pollinations" && <label className="cost-confirm"><input type="checkbox" checked={imageCostConfirmed} onChange={(e) => setImageCostConfirmed(e.target.checked)} /> Saya memahami mesin gambar yang dipilih dapat mengenakan biaya atau memakai kuota berbayar.</label>}
             <div className="image-controls">
               <span className="image-status">Pilih rasio dan gaya, lalu buat gambar.</span>
-              <button className="image-generate" onClick={generateImage} disabled={imageLoading || !imagePrompt.trim() || (imageEngine !== "auto" && imageEngine !== "pollinations" && !imageCostConfirmed)}>
+              <button className="image-generate" onClick={generateImage} disabled={imageLoading || !imagePrompt.trim()}>
                 {imageLoading ? 'Sedang membuat gambar...' : '✧ Buat Gambar'}
               </button>
             </div>
