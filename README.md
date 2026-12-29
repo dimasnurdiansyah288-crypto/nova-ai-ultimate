@@ -4,7 +4,7 @@ NOVA AI is a mobile-friendly AI workspace that connects to external model servic
 
 ## Current repository capabilities
 
-- AI chat through OpenRouter Free Router only.
+- AI chat through OpenRouter Free Router only, with token-by-token streaming and request cancellation.
 - A live OpenRouter model directory filtered to models with zero input and output prices.
 - Image generation through the public Pollinations image service.
 - Server-side authentication, request validation, origin checks, best-effort per-instance rate limiting, and baseline browser security headers.
@@ -57,7 +57,7 @@ Protected generation endpoints require a signed, HttpOnly, SameSite=Lax session 
 
 - Production build: `npm run build`.
 - API smoke tests against a running NOVA server: `npm run test:smoke`.
-- The smoke suite currently covers 37 checks, including authentication and cookie/cache headers, malformed chat JSON rejection, paid-provider rejection, Pollinations image response shape, request limits (including attempts to bypass login throttling with spoofed `X-Forwarded-For` headers), and logout. It does not call paid generation endpoints or spend provider credits.
+- The smoke suite currently covers 38 checks, including authentication and cookie/cache headers, malformed chat JSON rejection, paid-provider rejection, Pollinations image response shape, request limits (including attempts to bypass login throttling with spoofed `X-Forwarded-For` headers), and logout. It does not call paid generation endpoints or spend provider credits.
 
 GitHub Actions runs the production build and smoke tests on pushes and pull requests to `main`. `/api/status` includes Vercel deployment metadata (environment and commit SHA when Vercel provides them) and uses `Cache-Control: no-store`; this helps distinguish the deployed revision from the GitHub branch head.
 

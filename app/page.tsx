@@ -169,13 +169,21 @@ export default function Home() {
 
   useEffect(() => {
     if (!historyReady) return;
-    try {
-      localStorage.setItem('nova-chat', JSON.stringify(messages.slice(-200)));
-      localStorage.setItem('nova-chat-archive', JSON.stringify(archivedChats.slice(0, 10)));
-      setStorageWarning('');
-    } catch {
-      setStorageWarning('Penyimpanan perangkat penuh atau tidak tersedia. Ekspor/cadangkan percakapan penting sebelum menutup halaman.');
-    }
+    const persistHistory = () => {
+      try {
+        localStorage.setItem('nova-chat', JSON.stringify(messages.slice(-200)));
+        localStorage.setItem('nova-chat-archive', JSON.stringify(archivedChats.slice(0, 10)));
+        setStorageWarning('');
+      } catch {
+        setStorageWarning('Penyimpanan perangkat penuh atau tidak tersedia. Ekspor/cadangkan percakapan penting sebelum menutup halaman.');
+      }
+    };
+    const timeout = window.setTimeout(persistHistory, 250);
+    window.addEventListener('pagehide', persistHistory);
+    return () => {
+      window.clearTimeout(timeout);
+      window.removeEventListener('pagehide', persistHistory);
+    };
   }, [messages, archivedChats, historyReady]);
 
   useEffect(() => {
@@ -250,6 +258,7 @@ export default function Home() {
     const next = [...(baseMessages ?? messages), userMessage].slice(-200);
     const requestMessages = next.slice(-60);
     const controller = new AbortController();
+    let assistantContent = '';
     abortControllerRef.current = controller;
     setMessages(next);
     setMessage('');
@@ -257,25 +266,86 @@ export default function Home() {
     try {
       const response = await fetch('/api/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'Accept': 'text/event-stream' },
         body: JSON.stringify({
           provider,
           model: provider === 'openrouter' ? chatModel : providers[provider].model,
           messages: requestMessages,
+          stream: true,
         }),
         signal: controller.signal,
       });
       if (controller.signal.aborted) return;
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'AI gagal memberikan jawaban.');
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || 'AI gagal memberikan jawaban.');
+      }
+
+      const contentType = response.headers.get('content-type') || '';
+      if (contentType.includes('text/event-stream')) {
+        if (!response.body) throw new Error('Koneksi streaming tidak tersedia.');
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        let eventData: string[] = [];
+
+        const dispatchEvent = () => {
+          if (!eventData.length) return;
+          const payload = eventData.join('\n');
+          eventData = [];
+          if (payload === '[DONE]') return;
+          const event = JSON.parse(payload);
+          if (event?.error) throw new Error(event.error.message || 'Penyedia AI mengirim kesalahan.');
+          const delta = event?.choices?.[0]?.delta?.content;
+          if (typeof delta === 'string' && delta) {
+            assistantContent += delta;
+            setMessages([...next, { role: 'assistant', content: assistantContent } as Message].slice(-200));
+          }
+        };
+
+        const processLine = (rawLine: string) => {
+          const line = rawLine.endsWith('\r') ? rawLine.slice(0, -1) : rawLine;
+          if (!line) {
+            dispatchEvent();
+            return;
+          }
+          if (line.startsWith(':')) return;
+          if (line.startsWith('data:')) {
+            eventData.push(line.slice(5).replace(/^ /, ''));
+          }
+        };
+
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          let newline = buffer.indexOf('\n');
+          while (newline >= 0) {
+            processLine(buffer.slice(0, newline));
+            buffer = buffer.slice(newline + 1);
+            newline = buffer.indexOf('\n');
+          }
+          if (controller.signal.aborted) return;
+        }
+        buffer += decoder.decode();
+        if (buffer) processLine(buffer);
+        dispatchEvent();
+      } else {
+        const data = await response.json().catch(() => ({}));
+        if (typeof data.text !== 'string') throw new Error('Format jawaban AI tidak valid.');
+        assistantContent = data.text;
+      }
+
       if (controller.signal.aborted) return;
-      setMessages([...next, { role: 'assistant', content: data.text || 'Tidak ada jawaban.' } as Message].slice(-200));
+      if (!assistantContent.trim()) throw new Error('Model tidak mengembalikan teks.');
+      setMessages([...next, { role: 'assistant', content: assistantContent } as Message].slice(-200));
     } catch (error) {
       if (controller.signal.aborted) return;
-      setMessages([...next, {
-        role: 'assistant',
-        content: 'Terjadi kesalahan: ' + (error instanceof Error ? error.message : 'Silakan coba lagi.'),
-      } as Message].slice(-200));
+      const messageText = error instanceof Error ? error.message : 'Silakan coba lagi.';
+      const errorContent = assistantContent
+        ? assistantContent + '\n\n[Respons terhenti: ' + messageText + ']'
+        : 'Terjadi kesalahan: ' + messageText;
+      setMessages([...next, { role: 'assistant', content: errorContent } as Message].slice(-200));
     } finally {
       if (abortControllerRef.current === controller) {
         abortControllerRef.current = null;
@@ -283,6 +353,7 @@ export default function Home() {
       }
     }
   }
+
 
   function stopGeneration() {
     const controller = abortControllerRef.current;

@@ -116,6 +116,7 @@ await check("chat rejects malformed JSON", "/api/chat", {
   method: "POST", headers: { "Content-Type": "application/json", ...authHeaders }, body: "{invalid-json"
 }, 400);
 await check("chat refuses paid fallback when free router is unavailable", "/api/chat", post({ provider: "auto", model: "", messages: [{ role: "user", content: "test" }] }), 503);
+await check("streaming chat refuses without the free router", "/api/chat", post({ provider: "auto", model: "", stream: true, messages: [{ role: "user", content: "test" }] }), 503);
 await check("image uses only public Pollinations URL", "/api/image", {
   ...post({ prompt: "NOVA CI test image", engine: "auto" }),
   headers: { "Content-Type": "application/json", ...authHeaders }
