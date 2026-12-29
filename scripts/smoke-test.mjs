@@ -26,6 +26,10 @@ const password = process.env.NOVA_ACCESS_PASSWORD;
 
 async function request(path, options) {
   const response = await fetch(base + path, options);
+  const requestId = response.headers.get("x-request-id") || "";
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) {
+    throw new Error(path + " response is missing a valid server-generated request ID.");
+  }
   const body = await response.json().catch(() => ({}));
   return { response, body };
 }
@@ -42,11 +46,11 @@ async function check(name, path, options, expectedStatus, verify) {
 
 if (!password || password.length < 16) throw new Error("CI test password is missing or too short.");
 
-const { body: status, response: statusResponse } = await request("/api/status");
-if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(statusResponse.headers.get("x-request-id") || "")) {
-  throw new Error("API response must include a server-generated UUID request ID.");
+const { body: status, response: statusResponse } = await request("/api/status", { headers: { "X-Request-ID": "client-forged-request-id" } });
+if (statusResponse.headers.get("x-request-id") === "client-forged-request-id") {
+  throw new Error("Server must replace caller-supplied request IDs.");
 }
-console.log("PASS API responses include server-generated request IDs");
+console.log("PASS every API response includes a valid server-generated request ID; spoofed IDs are replaced");
 
 if (status.service !== "NOVA AI API Gateway" || status.freeOnly !== true || status.status !== "degraded" || !status.features || !status.security || !status.deployment) {
   throw new Error("Unexpected status response shape.");
