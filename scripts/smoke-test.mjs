@@ -43,6 +43,11 @@ async function check(name, path, options, expectedStatus, verify) {
 if (!password || password.length < 16) throw new Error("CI test password is missing or too short.");
 
 const { body: status, response: statusResponse } = await request("/api/status");
+if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(statusResponse.headers.get("x-request-id") || "")) {
+  throw new Error("API response must include a server-generated UUID request ID.");
+}
+console.log("PASS API responses include server-generated request IDs");
+
 if (status.service !== "NOVA AI API Gateway" || status.freeOnly !== true || status.status !== "degraded" || !status.features || !status.security || !status.deployment) {
   throw new Error("Unexpected status response shape.");
 }

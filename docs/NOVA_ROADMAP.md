@@ -23,7 +23,7 @@ Free-only mode means only explicitly zero-priced models and no-charge public/bro
 2. Server-side provider secret handling — **Existing**: keys are read in API routes.
 3. Automated build verification — **Existing**: GitHub Actions build job.
 4. API smoke tests — **Existing**: health, auth gates, protected endpoint checks, and cross-site origin rejection without spending provider credits.
-5. Central error format and request IDs — **Planned**.
+5. Central error format and request IDs — **Partial**: server-generated UUID request IDs are attached to API responses; structured error normalization and safe log correlation remain planned.
 6. Server-side request validation — **Partial**: validates declared and actual streamed body sizes, including requests without Content-Length; continue standardizing malformed-body handling.
 7. Rate limiting and abuse prevention — **Partial**: origin checks, payload caps, bounded per-instance buckets, and non-cacheable 429 responses; shared distributed limiter still needed.
 8. Per-provider timeout and retry policy — **Partial**.
