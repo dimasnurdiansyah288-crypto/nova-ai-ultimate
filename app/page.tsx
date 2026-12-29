@@ -403,7 +403,7 @@ export default function Home() {
   }
 
   function saveRenameArchivedChat(id: string) {
-    const title = editingChatTitle.replace(/\\s+/g, ' ').trim().slice(0, 80);
+    const title = editingChatTitle.replace(/\s+/g, ' ').trim().slice(0, 80);
     if (!title) {
       setHistoryNotice('Judul percakapan tidak boleh kosong.');
       return;
