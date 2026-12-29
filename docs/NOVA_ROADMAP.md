@@ -51,7 +51,7 @@ Free-only mode means only explicitly zero-priced models and no-charge public/bro
 24. Chat folders/workspaces — **Planned**.
 25. User-controlled memory settings — **Planned**.
 26. Conversation import/export — **Planned**.
-27. Prompt templates/library — **Planned**.
+27. Prompt templates/library — **Existing**: 10 local templates across writing, learning, coding, creativity, productivity, language, planning, decisions, career, and content.
 28. Custom system instructions/personas — **Planned**.
 29. Multi-turn context trimming — **Partial**.
 30. Cloud sync across devices — **Blocked**: requires authentication and database.
