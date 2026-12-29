@@ -7,7 +7,7 @@ NOVA AI is a mobile-friendly AI workspace that connects to external model servic
 - AI chat through OpenRouter Free Router only.
 - A live OpenRouter model directory filtered to models with zero input and output prices.
 - Image generation through the public Pollinations image service.
-- Server-side authentication, request validation, origin checks, and best-effort per-instance rate limiting.
+- Server-side authentication, request validation, origin checks, best-effort per-instance rate limiting, and baseline browser security headers.
 - Browser-local chat history.
 - Local Markdown export for the active conversation.
 - API routes and UI placeholders for video, voice, transcription, embeddings, and reranking; cloud generation for these features is currently disabled.
