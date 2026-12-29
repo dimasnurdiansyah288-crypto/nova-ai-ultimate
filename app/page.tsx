@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 type Message = {
   role: 'user' | 'assistant';
@@ -66,6 +66,7 @@ export default function Home() {
   const [historyReady, setHistoryReady] = useState(false);
   const [storageWarning, setStorageWarning] = useState('');
   const [loading, setLoading] = useState(false);
+  const abortControllerRef = useRef<AbortController | null>(null);
   const [sidebar, setSidebar] = useState(false);
   const [imagePrompt, setImagePrompt] = useState('');
   const [imageUrls, setImageUrls] = useState<string[]>([]);
@@ -223,21 +224,17 @@ export default function Home() {
     finally { setAuthLoading(false); }
   }
 
-  async function sendMessage() {
-    if (!message.trim() || loading) return;
-
-    const userMessage: Message = {
-      role: 'user',
-      content: message.trim(),
-    };
-
-    const next = [...messages, userMessage].slice(-200);
+  async function sendMessage(contentOverride?: string, baseMessages?: Message[]) {
+    const content = (contentOverride ?? message).trim();
+    if (!content || loading) return;
+    const userMessage: Message = { role: 'user', content };
+    const next = [...(baseMessages ?? messages), userMessage].slice(-200);
     const requestMessages = next.slice(-60);
-
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
     setMessages(next);
     setMessage('');
     setLoading(true);
-
     try {
       const response = await fetch('/api/chat', {
         method: 'POST',
@@ -247,33 +244,42 @@ export default function Home() {
           model: provider === 'openrouter' ? chatModel : providers[provider].model,
           messages: requestMessages,
         }),
+        signal: controller.signal,
       });
-
+      if (controller.signal.aborted) return;
       const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || 'AI gagal memberikan jawaban.');
-      }
-
-      setMessages([
-        ...next,
-        { role: 'assistant', content: data.text || 'Tidak ada jawaban.' } as Message,
-      ].slice(-200));
+      if (!response.ok) throw new Error(data.error || 'AI gagal memberikan jawaban.');
+      if (controller.signal.aborted) return;
+      setMessages([...next, { role: 'assistant', content: data.text || 'Tidak ada jawaban.' } as Message].slice(-200));
     } catch (error) {
-      setMessages([
-        ...next,
-        {
-          role: 'assistant',
-          content:
-            'Terjadi kesalahan: ' +
-            (error instanceof Error ? error.message : 'Silakan coba lagi.'),
-        } as Message,
-      ].slice(-200));
+      if (controller.signal.aborted) return;
+      setMessages([...next, {
+        role: 'assistant',
+        content: 'Terjadi kesalahan: ' + (error instanceof Error ? error.message : 'Silakan coba lagi.'),
+      } as Message].slice(-200));
     } finally {
-      setLoading(false);
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+        setLoading(false);
+      }
     }
   }
 
+  function stopGeneration() {
+    const controller = abortControllerRef.current;
+    if (!controller) return;
+    controller.abort();
+    abortControllerRef.current = null;
+    setLoading(false);
+    setMessages((current) => [...current, { role: 'assistant', content: 'Respons dihentikan.' } as Message].slice(-200));
+  }
+
+  function regenerateLastResponse() {
+    if (loading) return;
+    const lastUserIndex = messages.map((item) => item.role).lastIndexOf('user');
+    if (lastUserIndex < 0) return;
+    void sendMessage(messages[lastUserIndex].content, messages.slice(0, lastUserIndex));
+  }
 
 
   async function generateVideo() {
@@ -632,6 +638,9 @@ export default function Home() {
                       <div className="message-content">
                         <b>{m.role === 'user' ? 'Kamu' : providers[provider].name}</b>
                         <p>{m.content}</p>
+                        {m.role === 'assistant' && i === messages.length - 1 && !loading && (
+                          <button className="regenerate" onClick={regenerateLastResponse}>↻ Buat ulang jawaban</button>
+                        )}
                       </div>
                     </div>
                   ))}
@@ -662,14 +671,11 @@ export default function Home() {
                 />
                 <div className="composer-bottom">
                   <span>↵ Enter untuk mengirim · Shift + Enter untuk baris baru</span>
-                  <button
-                    className="send"
-                    aria-label="Kirim pesan"
-                    onClick={sendMessage}
-                    disabled={loading || !message.trim()}
-                  >
-                    {loading ? '...' : '↑'}
-                  </button>
+                  {loading ? (
+                    <button className="send stop" aria-label="Hentikan respons" title="Hentikan respons" onClick={stopGeneration}>■</button>
+                  ) : (
+                    <button className="send" aria-label="Kirim pesan" onClick={() => void sendMessage()} disabled={!message.trim()}>↑</button>
+                  )}
                 </div>
               </div>
               <p className="disclaimer">NOVA AI dapat membuat kesalahan. Periksa informasi penting. Pesan diproses melalui OpenRouter Free Router; jangan kirim kata sandi, API key, atau data rahasia.</p>
@@ -982,6 +988,9 @@ export default function Home() {
         .top-title { font-size: 14px; font-weight: 700; }
         .export-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
         .export-actions .export-chat { margin-top: 0; }
+        .send.stop { background: #4a2c27; color: #ffd2c2; border: 1px solid #a65d4c; }
+        .regenerate { margin-top: 8px; padding: 5px 8px; border: 1px solid #494039; border-radius: 6px; color: #e9b494; background: transparent; font-size: 11px; }
+        .regenerate:hover { background: #29221e; }
         .export-chat { display: inline-flex; align-items: center; gap: 7px; margin: 8px 0; padding: 9px 12px; border: 1px solid #494039; border-radius: 8px; color: #e9b494; background: #1b1918; font-size: 12px; font-weight: 600; }
         .export-chat:hover { background: #29221e; border-color: #8c6650; }
         .export-chat:focus-visible { outline: 2px solid #e69b75; outline-offset: 2px; }
