@@ -103,6 +103,7 @@ textarea {
 .markdown-code-wrap { position: relative; margin: 10px 0 12px; }
 .copy-code { position: absolute; top: 7px; right: 7px; z-index: 1; padding: 5px 8px; border: 1px solid #51453d; border-radius: 6px; color: #cbb9ab; background: #25201c; font-size: 10px; }
 .copy-code:hover { color: #f3c4a8; background: #332820; }
+.markdown-code-wrap .markdown-pre { margin: 0; padding-top: 34px; }
 .markdown-content .markdown-pre { max-width: 100%; margin: 10px 0 12px; padding: 12px; overflow-x: auto; border: 1px solid #403831; border-radius: 9px; color: #e9e1da; background: #151311; }
 .markdown-content .markdown-pre code { display: block; padding: 0; color: inherit; background: transparent; white-space: pre; }
 .markdown-content table { display: block; width: 100%; max-width: 100%; margin: 10px 0; overflow-x: auto; border-collapse: collapse; font-size: .9em; }
