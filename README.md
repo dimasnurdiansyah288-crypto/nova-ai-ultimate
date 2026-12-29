@@ -23,7 +23,7 @@ Custom prompt templates are stored in the browser's local storage on the current
 
 ## Markdown rendering
 
-- Assistant and user messages render CommonMark and GitHub Flavored Markdown (tables, task lists, strikethrough, and autolinks), with one-tap code-block copying.
+- The chat composer can read local .txt, .md, .csv, and .json files (100 KB max); content is inserted into the draft and is only sent when the user submits it. Assistant and user messages render CommonMark and GitHub Flavored Markdown (tables, task lists, strikethrough, and autolinks), with one-tap code-block copying.
 - Raw HTML is not enabled; external Markdown images are suppressed for privacy. Links open in a new tab with safe rel attributes.
 
 ## Accessibility
