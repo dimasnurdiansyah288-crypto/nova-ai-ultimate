@@ -287,7 +287,7 @@ export default function Home() {
     setLoading(false);
     setMessages((current) => [
       ...current,
-      { role: 'assistant', content: 'Respons dihentikan.' }
+      { role: 'assistant', content: 'Respons dihentikan.' } as Message
     ].slice(-200));
   }
 
