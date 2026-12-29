@@ -10,13 +10,13 @@
     "test:documents": "node scripts/document-parser-test.mjs"
   },
   "dependencies": {
-    "next": "15.5.31",
+    "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-markdown": "10.1.0",
     "remark-gfm": "4.0.1",
     "mammoth": "1.13.1",
-    "pdfjs-dist": "5.4.624"
+    "pdfjs-dist": "6.5.438"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
