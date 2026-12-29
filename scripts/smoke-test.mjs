@@ -61,6 +61,27 @@ const cookie = setCookie.split(";")[0];
 if (!cookie.startsWith("nova_session=")) throw new Error("Login did not issue the expected session cookie.");
 const authHeaders = { Cookie: cookie };
 
+await check("rate limit ignores spoofed X-Forwarded-For attempt one", "/api/auth/login", {
+  method: "POST",
+  headers: { "Content-Type": "application/json", "X-Forwarded-For": "198.51.100.11" },
+  body: JSON.stringify({ password: "wrong-password-value" })
+}, 401);
+await check("rate limit ignores spoofed X-Forwarded-For attempt two", "/api/auth/login", {
+  method: "POST",
+  headers: { "Content-Type": "application/json", "X-Forwarded-For": "198.51.100.12" },
+  body: JSON.stringify({ password: "wrong-password-value" })
+}, 401);
+await check("rate limit ignores spoofed X-Forwarded-For attempt three", "/api/auth/login", {
+  method: "POST",
+  headers: { "Content-Type": "application/json", "X-Forwarded-For": "198.51.100.13" },
+  body: JSON.stringify({ password: "wrong-password-value" })
+}, 401);
+await check("rate limit blocks spoofed X-Forwarded-For bypass", "/api/auth/login", {
+  method: "POST",
+  headers: { "Content-Type": "application/json", "X-Forwarded-For": "198.51.100.14" },
+  body: JSON.stringify({ password: "wrong-password-value" })
+}, 429);
+
 await check("session validates signed cookie", "/api/auth/session", { headers: authHeaders }, 200, (body) => {
   if (body.authenticated !== true) throw new Error("Signed session cookie was not accepted.");
 });

@@ -27,8 +27,10 @@ export function guardRequest(
     return NextResponse.json({ error: "Ukuran permintaan terlalu besar." }, { status: 413 });
   }
 
-  const forwarded = req.headers.get("x-vercel-forwarded-for") || req.headers.get("x-forwarded-for")?.split(",").slice(-1)[0]?.trim();
-  const ip = forwarded || req.headers.get("x-real-ip") || "unknown";
+  // Only trust the platform-injected Vercel header. X-Forwarded-For can be
+  // supplied or extended by clients and must not be used as an authentication
+  // or rate-limit identity. Unknown clients share a conservative instance bucket.
+  const ip = req.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() || "unknown";
   const key = scope + ":" + ip;
   const now = Date.now();
   if (buckets.size > 5000) {
