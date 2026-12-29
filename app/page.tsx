@@ -37,6 +37,8 @@ export default function Home() {
   const [chatModel, setChatModel] = useState('openrouter/free');
   const [message, setMessage] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
+  const [historyReady, setHistoryReady] = useState(false);
+  const [storageWarning, setStorageWarning] = useState('');
   const [loading, setLoading] = useState(false);
   const [sidebar, setSidebar] = useState(false);
   const [imagePrompt, setImagePrompt] = useState('');
@@ -91,15 +93,36 @@ export default function Home() {
   useEffect(() => {
     try {
       const saved = localStorage.getItem('nova-chat');
-      if (saved) setMessages(JSON.parse(saved));
+      if (saved) {
+        const parsed: unknown = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          const valid = parsed.filter((item): item is Message =>
+            Boolean(item) &&
+            typeof item === 'object' &&
+            ((item as Message).role === 'user' || (item as Message).role === 'assistant') &&
+            typeof (item as Message).content === 'string'
+          ).slice(-200);
+          setMessages(valid);
+        } else {
+          setStorageWarning('Format riwayat lama tidak valid. Riwayat baru akan disimpan dengan aman.');
+        }
+      }
     } catch {
-      localStorage.removeItem('nova-chat');
+      setStorageWarning('Riwayat lokal tidak dapat dibaca. Kamu masih bisa menggunakan NOVA, tetapi riwayat lama mungkin tidak tersedia.');
+    } finally {
+      setHistoryReady(true);
     }
   }, []);
 
   useEffect(() => {
-    localStorage.setItem('nova-chat', JSON.stringify(messages));
-  }, [messages]);
+    if (!historyReady) return;
+    try {
+      localStorage.setItem('nova-chat', JSON.stringify(messages.slice(-200)));
+      setStorageWarning('');
+    } catch {
+      setStorageWarning('Penyimpanan perangkat penuh atau tidak tersedia. Ekspor/cadangkan percakapan penting sebelum menutup halaman.');
+    }
+  }, [messages, historyReady]);
 
   useEffect(() => {
     fetch('/api/image').then((res) => res.json()).then((data) => setImageEngines(data.engines || {})).catch(() => setImageEngines({}));
@@ -179,7 +202,8 @@ export default function Home() {
       content: message.trim(),
     };
 
-    const next = [...messages, userMessage];
+    const next = [...messages, userMessage].slice(-200);
+    const requestMessages = next.slice(-60);
 
     setMessages(next);
     setMessage('');
@@ -192,7 +216,7 @@ export default function Home() {
         body: JSON.stringify({
           provider,
           model: provider === 'openrouter' ? chatModel : providers[provider].model,
-          messages: next,
+          messages: requestMessages,
         }),
       });
 
@@ -205,7 +229,7 @@ export default function Home() {
       setMessages([
         ...next,
         { role: 'assistant', content: data.text || 'Tidak ada jawaban.' },
-      ]);
+      ].slice(-200));
     } catch (error) {
       setMessages([
         ...next,
@@ -215,7 +239,7 @@ export default function Home() {
             'Terjadi kesalahan: ' +
             (error instanceof Error ? error.message : 'Silakan coba lagi.'),
         },
-      ]);
+      ].slice(-200));
     } finally {
       setLoading(false);
     }
@@ -467,6 +491,8 @@ export default function Home() {
                 </div>
               </div>
               <p className="disclaimer">NOVA AI dapat membuat kesalahan. Periksa informasi penting.</p>
+              {messages.length > 60 && <p className="history-notice">Percakapan panjang: 60 pesan terakhir dikirim sebagai konteks ke model. Riwayat lokal tetap menyimpan hingga 200 pesan.</p>}
+              {storageWarning && <p className="history-warning" role="status">{storageWarning}</p>}
             </div>
           </>
         ) : active === 'image' ? (
