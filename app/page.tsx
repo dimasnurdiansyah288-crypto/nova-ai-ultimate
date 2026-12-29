@@ -540,7 +540,7 @@ export default function Home() {
             {imageLoading && <p className="image-status">NOVA sedang menghubungkan ke Pollinations. Ketersediaan dan kecepatan mengikuti layanan publik tersebut.</p>}
             {imageModelInfo && <p className="image-status">{imageModelInfo}</p>}
             {imageError && <p className="image-error">{imageError}</p>}
-            {imageUrls.length > 0 && <div className="image-gallery">{imageUrls.map((url, index) => <div className="image-result" key={url}><img src={url} alt={`Hasil gambar AI ${index + 1}`} /><a href={url} target="_blank" rel="noreferrer">Buka gambar {index + 1} ukuran penuh</a></div>)}</div>}
+            {imageUrls.length > 0 && <div className="image-gallery">{imageUrls.map((url, index) => <div className="image-result" key={url}><img src={url} alt={`Hasil gambar AI ${index + 1}`} onError={() => setImageError("Gambar tidak dapat dimuat dari layanan Pollinations. Coba lagi beberapa saat; NOVA tidak akan beralih ke provider berbayar.")} /><a href={url} target="_blank" rel="noreferrer">Buka gambar {index + 1} ukuran penuh</a></div>)}</div>}
             <p className="image-note">Mode gratis saat ini hanya menggunakan Pollinations. Layanan publik dapat mengalami antrean, batas penggunaan, atau gangguan.</p>
           </div>
         ) : active === 'video' ? (
