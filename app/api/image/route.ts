@@ -232,19 +232,8 @@ export async function POST(req: NextRequest) {
     if (requested !== "auto" && requested !== "pollinations") {
       return NextResponse.json({ error: "Mode gratis NOVA hanya mengizinkan Pollinations untuk gambar. Mesin berbayar dinonaktifkan agar tidak ada tagihan." }, { status: 403 });
     }
-    const available = configuredEngines();
     const order: Exclude<Engine, "auto" | "openrouter">[] = ["pollinations"];
-    if (requested !== "auto" && requested !== "pollinations" && !available[requested]) {
-      return NextResponse.json({ error: `Mesin ${requested} belum dikonfigurasi. Tambahkan API key-nya di Vercel Environment Variables.` }, { status: 503 });
-    }
-
     const finalPrompt = buildPrompt(prompt, style, mood);
-    if (requested === "openrouter") {
-      const model = typeof body.model === "string" && body.model.split("/").length === 2 && body.model.split("/").every((part: string) => /^[A-Za-z0-9._:-]+$/.test(part)) ? body.model : "";
-      if (!model) return NextResponse.json({ error: "Pilih model gambar OpenRouter yang valid." }, { status: 400 });
-      const result = await generateOpenRouter(finalPrompt, ratio, model);
-      return NextResponse.json({ images: [result.url], model: result.model, engine: "openrouter", ratio, style, note: `Dibuat dengan ${result.model}. Biaya mengikuti harga model dan provider.` });
-    }
     const failures: string[] = [];
     for (const engine of order) {
       try {
