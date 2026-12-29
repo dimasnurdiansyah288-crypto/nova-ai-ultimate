@@ -13,6 +13,7 @@ type SavedChat = {
   title: string;
   messages: Message[];
   updatedAt: number;
+  pinned?: boolean;
 };
 
 function isMessage(item: unknown): item is Message {
@@ -21,12 +22,26 @@ function isMessage(item: unknown): item is Message {
   return (value.role === 'user' || value.role === 'assistant') && typeof value.content === 'string';
 }
 
+function sortSavedChats(chats: SavedChat[]) {
+  return [...chats].sort((a, b) =>
+    Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || b.updatedAt - a.updatedAt
+  ).slice(0, 10);
+}
+
+function savedChatMatchesQuery(chat: SavedChat, query: string) {
+  const normalized = query.trim().toLowerCase();
+  if (!normalized) return true;
+  return chat.title.toLowerCase().includes(normalized) ||
+    chat.messages.some((message) => message.content.toLowerCase().includes(normalized));
+}
+
 function isSavedChat(item: unknown): item is SavedChat {
   if (!item || typeof item !== 'object') return false;
   const value = item as Partial<SavedChat>;
   return typeof value.id === 'string' &&
     typeof value.title === 'string' &&
     typeof value.updatedAt === 'number' &&
+    (value.pinned === undefined || typeof value.pinned === 'boolean') &&
     Array.isArray(value.messages) &&
     value.messages.length > 0 &&
     value.messages.every(isMessage);
@@ -137,7 +152,7 @@ export default function Home() {
             title: chat.title.slice(0, 80),
             messages: chat.messages.slice(-200)
           }));
-          setArchivedChats(validArchive);
+          setArchivedChats(sortSavedChats(validArchive));
           if (validArchive.length !== parsedArchive.length) {
             setStorageWarning('Sebagian riwayat arsip tidak valid dan dilewati. Riwayat yang valid tetap dipertahankan.');
           }
@@ -373,7 +388,7 @@ export default function Home() {
       messages: conversationMessages.slice(-200),
       updatedAt: Date.now()
     };
-    setArchivedChats((current) => [archived, ...current].slice(0, 10));
+    setArchivedChats((current) => sortSavedChats([archived, ...current]));
   }
 
   function newChat() {
@@ -419,6 +434,17 @@ export default function Home() {
     setEditingChatTitle('');
   }
 
+  function togglePinnedChat(id: string) {
+    if (loading) return;
+    const target = archivedChats.find((chat) => chat.id === id);
+    if (!target) return;
+    const pinned = !target.pinned;
+    setArchivedChats((current) => sortSavedChats(current.map((chat) =>
+      chat.id === id ? { ...chat, pinned } : chat
+    )));
+    setHistoryNotice(pinned ? 'Percakapan disematkan di bagian atas riwayat.' : 'Sematan percakapan dilepas.');
+  }
+
   function deleteArchivedChat(id: string) {
     if (loading) return;
     setArchivedChats((current) => current.filter((chat) => chat.id !== id));
@@ -455,6 +481,7 @@ export default function Home() {
         id: chat.id,
         title: chat.title,
         updatedAt: chat.updatedAt,
+        pinned: Boolean(chat.pinned),
         messages: chat.messages.slice(-200)
       }))
     });
@@ -490,6 +517,7 @@ export default function Home() {
             title: candidate.title.replace(/\s+/g, ' ').trim().slice(0, 80) || 'Percakapan impor',
             messages: safeMessages,
             updatedAt: Number.isFinite(candidate.updatedAt) ? candidate.updatedAt : Date.now(),
+            pinned: candidate.pinned === true,
           });
         }
       }
@@ -518,11 +546,11 @@ export default function Home() {
 
       setArchivedChats((current) => {
         const seen = new Set<string>();
-        return [...importedChats, ...current].filter((chat) => {
+        return sortSavedChats([...importedChats, ...current].filter((chat) => {
           if (seen.has(chat.id)) return false;
           seen.add(chat.id);
           return true;
-        }).slice(0, 10);
+        }));
       });
       setHistoryNotice(importedChats.length + ' percakapan berhasil dipulihkan ke arsip. Chat yang sedang terbuka tidak ditimpa; maksimal 10 arsip disimpan di perangkat ini.');
     } catch (error) {
@@ -603,7 +631,7 @@ export default function Home() {
               disabled={loading}
             />
             <div className="history-items">
-              {archivedChats.filter((chat) => chat.title.toLowerCase().includes(historyQuery.toLowerCase())).map((chat) => (
+              {archivedChats.filter((chat) => savedChatMatchesQuery(chat, historyQuery)).map((chat) => (
                 <div className="history-row" key={chat.id}>
                   {editingChatId === chat.id ? (
                     <div className="history-rename">
@@ -627,13 +655,14 @@ export default function Home() {
                       <button className="history-open" onClick={() => openArchivedChat(chat.id)} disabled={loading} title={chat.title}>
                         {chat.title}
                       </button>
+                      <button className="history-action" onClick={() => togglePinnedChat(chat.id)} disabled={loading} aria-label={(chat.pinned ? "Lepas sematan " : "Sematkan ") + chat.title} title={chat.pinned ? "Lepas sematan" : "Sematkan"}>{chat.pinned ? "★" : "☆"}</button>
                       <button className="history-action" onClick={() => startRenameArchivedChat(chat)} disabled={loading} aria-label={'Ubah nama ' + chat.title} title="Ubah nama">✎</button>
                       <button className="history-delete" onClick={() => deleteArchivedChat(chat.id)} disabled={loading} aria-label={'Hapus percakapan ' + chat.title} title="Hapus percakapan">×</button>
                     </>
                   )}
                 </div>
               ))}
-              {archivedChats.every((chat) => !chat.title.toLowerCase().includes(historyQuery.toLowerCase())) && (
+              {archivedChats.every((chat) => !savedChatMatchesQuery(chat, historyQuery)) && (
                 <p className="history-empty">Tidak ada percakapan yang cocok.</p>
               )}
             </div>
