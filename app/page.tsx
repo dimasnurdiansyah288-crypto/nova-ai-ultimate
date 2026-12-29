@@ -469,7 +469,9 @@ export default function Home() {
         }
       }
 
-      const activeCandidates = Array.isArray(backup.activeMessages) ? backup.activeMessages : [];
+      const activeCandidates = Array.isArray(backup.activeMessages)
+        ? backup.activeMessages
+        : Array.isArray(backup.messages) ? backup.messages : [];
       const activeMessages = activeCandidates.filter(isMessage).slice(-200);
       if (activeMessages.some((item) => item.content.length > 20_000)) {
         throw new Error('Cadangan berisi pesan yang melebihi batas 20.000 karakter.');
