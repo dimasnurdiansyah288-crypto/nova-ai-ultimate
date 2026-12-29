@@ -66,7 +66,7 @@ export async function POST(req: NextRequest) {
         "X-Title": "NOVA AI"
       },
       body: JSON.stringify({ model: FREE_MODEL, messages, max_tokens: 4096 }),
-      signal: AbortSignal.timeout(55_000),
+      signal: AbortSignal.any([req.signal, AbortSignal.timeout(55_000)]),
       redirect: "error"
     });
 
