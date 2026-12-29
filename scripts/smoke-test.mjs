@@ -37,6 +37,11 @@ if (JSON.stringify(status).match(/sk-or-v1-[A-Za-z0-9_-]{12,}|sk-[A-Za-z0-9_-]{1
 if (status.features.chat.configured !== false || status.features.image.provider !== "Pollinations public image service") {
   throw new Error("Status endpoint reported unexpected provider configuration.");
 }
+if (!status.security.requestGuards.includes("actual request-body byte limits") ||
+    !status.security.requestGuards.includes("without Content-Length") ||
+    !status.security.rateLimitNote.includes("not a distributed rate limiter")) {
+  throw new Error("Status endpoint does not accurately describe current request protections and limitations.");
+}
 if (typeof status.deployment.platform !== "string" || typeof status.deployment.environment !== "string" ||
     !(status.deployment.commit === null || typeof status.deployment.commit === "string")) {
   throw new Error("Deployment metadata has an invalid shape.");

@@ -25,8 +25,8 @@ export async function GET() {
     },
     security: {
       secretsServerSide: true,
-      requestGuards: "Origin validation, payload-size checks, and best-effort per-instance rate limits on API generation endpoints.",
-      rateLimitNote: "Per-instance memory is not a distributed rate limiter; configure a shared store before high-traffic public launch.",
+      requestGuards: "Origin validation, declared and actual request-body byte limits (including chunked requests without Content-Length), and bounded best-effort per-instance rate limits on guarded API endpoints.",
+      rateLimitNote: "Active counters are preserved when the local bucket table reaches its cap, but memory is per instance and is not a distributed rate limiter; shared protection is still required before high-traffic public launch.",
       authentication: { enabled: authenticationConfigured, method: "shared password with signed HttpOnly session cookie" }
     }
   });
