@@ -501,7 +501,7 @@ export default function Home() {
               <label>Mesin AI
                 <select value={imageEngine} onChange={(e) => { setImageEngine(e.target.value); setImageCostConfirmed(false); }} disabled={imageLoading}>
                   <option value="auto">Auto · Pollinations (tanpa fallback berbayar)</option>
-                  <option value="pollinations">Pollinations · fallback publik</option>
+                  <option value="pollinations">Pollinations · layanan publik gratis</option>
                 </select>
               </label>
               {imageEngine === 'openrouter' && <label>Model gambar
@@ -553,11 +553,11 @@ export default function Home() {
                 {imageLoading ? 'Sedang membuat gambar...' : '✧ Buat Gambar'}
               </button>
             </div>
-            {imageLoading && <p className="image-status">NOVA Image API sedang menghubungkan ke mesin AI yang tersedia. Jangan tutup halaman.</p>}
+            {imageLoading && <p className="image-status">NOVA sedang menghubungkan ke Pollinations. Ketersediaan dan kecepatan mengikuti layanan publik tersebut.</p>}
             {imageModelInfo && <p className="image-status">{imageModelInfo}</p>}
             {imageError && <p className="image-error">{imageError}</p>}
             {imageUrls.length > 0 && <div className="image-gallery">{imageUrls.map((url, index) => <div className="image-result" key={url}><img src={url} alt={`Hasil gambar AI ${index + 1}`} /><a href={url} target="_blank" rel="noreferrer">Buka gambar {index + 1} ukuran penuh</a></div>)}</div>}
-            <p className="image-note">NOVA Image API mendukung beberapa mesin. Biaya dan kuota mengikuti penyedia yang kamu hubungkan di Vercel.</p>
+            <p className="image-note">Mode gratis saat ini hanya menggunakan Pollinations. Layanan publik dapat mengalami antrean, batas penggunaan, atau gangguan.</p>
           </div>
         ) : active === 'video' ? (
           <div className="media-studio">
@@ -570,7 +570,7 @@ export default function Home() {
             {videoStatus && <p className="image-status">{videoStatus}</p>}
             {videoError && <p className="image-error">{videoError}</p>}
             {videoUrl && <div className="media-result"><video controls playsInline src={videoUrl} /><a href={videoUrl} target="_blank" rel="noreferrer">Buka video ukuran penuh</a></div>}
-            <p className="image-note">Mesin video dapat dipilih dari fal.ai atau katalog model video OpenRouter. Biaya dan kuota mengikuti penyedia.</p>
+            <p className="image-note">Generator video cloud berbayar tetap diblokir. NOVA akan mengaktifkan fitur ini setelah tersedia mesin gratis yang terverifikasi.</p>
           </div>
         ) : active === 'transcribe' ? (
           <div className="media-studio">
@@ -628,7 +628,7 @@ export default function Home() {
             {voiceStatus && <p className="image-status">{voiceStatus}</p>}
             {voiceError && <p className="image-error">{voiceError}</p>}
             {voiceUrl && <div className="media-result"><audio controls src={voiceUrl} /><a href={voiceUrl} target="_blank" rel="noreferrer">Buka file audio</a></div>}
-            <p className="image-note">Pilih model text-to-speech dari fal.ai atau katalog OpenRouter. Biaya dan kuota mengikuti penyedia.</p>
+            <p className="image-note">Generator suara gratis belum tersedia. Semua jalur cloud berbayar tetap diblokir untuk mencegah tagihan.</p>
           </div>
         ) : (
           <div className="coming">
