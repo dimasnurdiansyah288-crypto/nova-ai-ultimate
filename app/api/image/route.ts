@@ -30,7 +30,7 @@ const MOOD_PROMPTS: Record<string, string> = {
 };
 
 const RATIOS = new Set(["1:1", "9:16", "16:9", "4:3", "3:4", "3:2"]);
-type Engine = "auto" | "pollinations";
+type Engine = "auto" | "fal" | "replicate" | "openai" | "google" | "openrouter" | "pollinations";
 
 function buildPrompt(prompt: string, style: string, mood: string) {
   return [
@@ -80,7 +80,7 @@ export async function POST(req: NextRequest) {
     const style = typeof body.style === "string" ? body.style : "realistic";
     const mood = typeof body.mood === "string" ? body.mood : "cinematic";
     const requested = (typeof body.engine === "string" ? body.engine : "auto") as Engine;
-    if (!["auto", "pollinations"].includes(requested)) {
+    if (!(["auto", "fal", "replicate", "openai", "google", "openrouter", "pollinations"] as const).includes(requested)) {
       return NextResponse.json({ error: "Mesin gambar tidak dikenal." }, { status: 400 });
     }
 
