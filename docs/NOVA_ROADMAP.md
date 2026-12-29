@@ -47,7 +47,7 @@ Free-only mode means only explicitly zero-priced models and no-charge public/bro
 22. Search conversations — **Partial**: searches archived conversation titles locally.
 22a. JSON chat export and full local history backup — **Implemented** in PR #9.
 22b. Restore JSON backups into local archive — **Implemented** in PR #13; validates schema, file size, message limits, and duplicate IDs.
-23. Rename, pin, and delete chats — **Partial**: archived conversations can be renamed and deleted; pinning remains planned.
+23. Rename, pin, and delete chats — **Existing**: archived conversations can be renamed, pinned to the top, and deleted.
 24. Chat folders/workspaces — **Planned**.
 25. User-controlled memory settings — **Planned**.
 26. Conversation import/export — **Planned**.
