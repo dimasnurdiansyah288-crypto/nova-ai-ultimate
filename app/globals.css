@@ -84,3 +84,27 @@ textarea {
     transition-duration: 0.01ms !important;
   }
 }
+
+
+/* Safe Markdown presentation for assistant and user messages. */
+.markdown-content { color: inherit; overflow-wrap: anywhere; line-height: 1.65; }
+.markdown-content > :first-child { margin-top: 0; }
+.markdown-content > :last-child { margin-bottom: 0; }
+.markdown-content p { margin: 0 0 10px; white-space: normal; }
+.markdown-content h1, .markdown-content h2, .markdown-content h3, .markdown-content h4 { margin: 14px 0 8px; color: #f2e9e2; line-height: 1.3; }
+.markdown-content h1 { font-size: 1.35em; }
+.markdown-content h2 { font-size: 1.2em; }
+.markdown-content h3, .markdown-content h4 { font-size: 1.08em; }
+.markdown-content ul, .markdown-content ol { margin: 8px 0 12px; padding-left: 22px; }
+.markdown-content li { margin: 4px 0; }
+.markdown-content blockquote { margin: 10px 0; padding: 7px 12px; border-left: 3px solid #b77d60; color: #c7b8ad; background: #211d1a; }
+.markdown-content a { color: #e9ad8b; text-decoration: underline; text-underline-offset: 2px; }
+.markdown-content code { padding: 2px 5px; border-radius: 5px; color: #f2c4a8; background: #2a2420; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .9em; }
+.markdown-content .markdown-pre { max-width: 100%; margin: 10px 0 12px; padding: 12px; overflow-x: auto; border: 1px solid #403831; border-radius: 9px; color: #e9e1da; background: #151311; }
+.markdown-content .markdown-pre code { display: block; padding: 0; color: inherit; background: transparent; white-space: pre; }
+.markdown-content table { display: block; width: 100%; max-width: 100%; margin: 10px 0; overflow-x: auto; border-collapse: collapse; font-size: .9em; }
+.markdown-content th, .markdown-content td { padding: 7px 9px; border: 1px solid #4a4038; text-align: left; }
+.markdown-content th { color: #f0c2a5; background: #2a2420; }
+.markdown-content hr { margin: 14px 0; border: 0; border-top: 1px solid #4a4038; }
+.markdown-content input[type="checkbox"] { margin-right: 6px; accent-color: #e6a17e; }
+.markdown-image-block { display: inline-block; margin: 5px 0; padding: 5px 8px; border: 1px dashed #6b5547; border-radius: 6px; color: #a99b90; font-size: 11px; }
