@@ -20,6 +20,7 @@ A model shown as free in a catalog is not a guarantee of account eligibility, av
 - Image prompts are sent to Pollinations' public image service to generate images.
 - Do not submit passwords, API keys, private personal information, or confidential work data to these external services.
 - Chat history and up to 10 archived conversations are stored in the current browser's local storage; they are not synced across devices or automatically cleared by signing out.
+- Active conversations can be exported as Markdown or JSON; a JSON backup includes the active conversation and up to 10 archived chats. Exports are downloaded locally and are not uploaded to NOVA.
 
 ## Free-only policy
 

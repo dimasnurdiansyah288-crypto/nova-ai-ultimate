@@ -391,6 +391,42 @@ export default function Home() {
     setArchivedChats((current) => current.filter((chat) => chat.id !== id));
   }
 
+  function downloadJson(filename: string, data: unknown) {
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function exportChatJson() {
+    if (!messages.length) return;
+    downloadJson('nova-ai-chat-' + new Date().toISOString().slice(0, 10) + '.json', {
+      schemaVersion: 1,
+      exportedAt: new Date().toISOString(),
+      messages: messages.slice(-200)
+    });
+  }
+
+  function exportHistoryBackup() {
+    if (!messages.length && archivedChats.length === 0) return;
+    downloadJson('nova-ai-backup-' + new Date().toISOString().slice(0, 10) + '.json', {
+      schemaVersion: 1,
+      exportedAt: new Date().toISOString(),
+      activeMessages: messages.slice(-200),
+      archivedChats: archivedChats.slice(0, 10).map((chat) => ({
+        id: chat.id,
+        title: chat.title,
+        updatedAt: chat.updatedAt,
+        messages: chat.messages.slice(-200)
+      }))
+    });
+  }
+
   function exportChat() {
     if (!messages.length) return;
     const transcript = [
@@ -637,7 +673,16 @@ export default function Home() {
                 </div>
               </div>
               <p className="disclaimer">NOVA AI dapat membuat kesalahan. Periksa informasi penting. Pesan diproses melalui OpenRouter Free Router; jangan kirim kata sandi, API key, atau data rahasia.</p>
-              {messages.length > 0 && <button className="export-chat" onClick={exportChat}>↓ Ekspor percakapan (.md)</button>}
+              {messages.length > 0 && (
+                <div className="export-actions">
+                  <button className="export-chat" onClick={exportChat}>↓ Ekspor (.md)</button>
+                  <button className="export-chat" onClick={exportChatJson}>↓ Ekspor (.json)</button>
+                  <button className="export-chat" onClick={exportHistoryBackup}>↓ Cadangkan semua riwayat</button>
+                </div>
+              )}
+              {messages.length === 0 && archivedChats.length > 0 && (
+                <button className="export-chat" onClick={exportHistoryBackup}>↓ Cadangkan semua riwayat</button>
+              )}
               {messages.length > 60 && <p className="history-notice">Percakapan panjang: 60 pesan terakhir dikirim sebagai konteks ke model. Riwayat lokal tetap menyimpan hingga 200 pesan.</p>}
               {storageWarning && <p className="history-warning" role="status">{storageWarning}</p>}
             </div>
@@ -935,6 +980,8 @@ export default function Home() {
           padding: 0 28px;
         }
         .top-title { font-size: 14px; font-weight: 700; }
+        .export-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
+        .export-actions .export-chat { margin-top: 0; }
         .export-chat { display: inline-flex; align-items: center; gap: 7px; margin: 8px 0; padding: 9px 12px; border: 1px solid #494039; border-radius: 8px; color: #e9b494; background: #1b1918; font-size: 12px; font-weight: 600; }
         .export-chat:hover { background: #29221e; border-color: #8c6650; }
         .export-chat:focus-visible { outline: 2px solid #e69b75; outline-offset: 2px; }
