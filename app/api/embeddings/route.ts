@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 export async function POST(req: NextRequest) {
   const denied = requireNOVAAuth(req);
   if (denied) return denied;
-  const blocked = guardRequest(req, "embeddings", 10, 60_000, 128 * 1024);
+  const blocked = await guardRequest(req, "embeddings", 10, 60_000, 128 * 1024);
   if (blocked) return blocked;
   try {
     const body = await req.json();

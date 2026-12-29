@@ -6,13 +6,13 @@ const MAX_BUCKETS = 5000;
 const OVERFLOW_BUCKET = "__nova_rate_limit_overflow__";
 const buckets = new Map<string, { count: number; resetAt: number }>();
 
-export function guardRequest(
+export async function guardRequest(
   req: NextRequest,
   scope: string,
   limit: number,
   windowMs = 60_000,
   maxBytes = 64 * 1024
-): NextResponse | null {
+): Promise<NextResponse | null> {
   const origin = req.headers.get("origin");
   if (origin) {
     try {
@@ -24,9 +24,28 @@ export function guardRequest(
     }
   }
 
-  const length = Number(req.headers.get("content-length") || 0);
-  if (Number.isFinite(length) && length > maxBytes) {
-    return NextResponse.json({ error: "Ukuran permintaan terlalu besar." }, { status: 413, headers: { "Cache-Control": "no-store" } });
+  const rawLength = req.headers.get("content-length");
+  if (rawLength !== null) {
+    const length = Number(rawLength);
+    if (!Number.isSafeInteger(length) || length < 0) {
+      return NextResponse.json({ error: "Header ukuran permintaan tidak valid." }, { status: 400, headers: { "Cache-Control": "no-store" } });
+    }
+    if (length > maxBytes) {
+      return NextResponse.json({ error: "Ukuran permintaan terlalu besar." }, { status: 413, headers: { "Cache-Control": "no-store" } });
+    }
+  }
+
+  // Content-Length is optional and can be absent for streamed/chunked bodies.
+  // Inspect a clone so the route handler can still parse the original request.
+  if (req.method !== "GET" && req.method !== "HEAD" && req.body) {
+    try {
+      const actualLength = (await req.clone().arrayBuffer()).byteLength;
+      if (actualLength > maxBytes) {
+        return NextResponse.json({ error: "Ukuran permintaan terlalu besar." }, { status: 413, headers: { "Cache-Control": "no-store" } });
+      }
+    } catch {
+      return NextResponse.json({ error: "Body permintaan tidak dapat dibaca." }, { status: 400, headers: { "Cache-Control": "no-store" } });
+    }
   }
 
   // Only trust the platform-injected Vercel header. X-Forwarded-For can be

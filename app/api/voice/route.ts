@@ -8,7 +8,7 @@ export const maxDuration = 60;
 export async function GET(req: NextRequest) {
   const denied = requireNOVAAuth(req);
   if (denied) return denied;
-  const blocked = guardRequest(req, "voice-status", 60, 60_000, 8 * 1024);
+  const blocked = await guardRequest(req, "voice-status", 60, 60_000, 8 * 1024);
   if (blocked) return blocked;
   const requestId = req.nextUrl.searchParams.get("requestId");
   if (!requestId || !/^[a-zA-Z0-9_-]{5,200}$/.test(requestId)) {
@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   const denied = requireNOVAAuth(req);
   if (denied) return denied;
-  const blocked = guardRequest(req, "voice", 5, 60_000, 64 * 1024);
+  const blocked = await guardRequest(req, "voice", 5, 60_000, 64 * 1024);
   if (blocked) return blocked;
   try {
     const body = await req.json();

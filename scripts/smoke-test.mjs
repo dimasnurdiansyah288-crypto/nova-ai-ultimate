@@ -72,6 +72,18 @@ await check("login rejects cross-site origin", "/api/auth/login", {
   headers: { "Content-Type": "application/json", Origin: "https://attacker.invalid" },
   body: JSON.stringify({ password })
 }, 403);
+const chunkedOversizeBody = new ReadableStream({
+  start(controller) {
+    controller.enqueue(new TextEncoder().encode(JSON.stringify({ password: "x".repeat(5000) })));
+    controller.close();
+  }
+});
+await check("login rejects oversized chunked body without Content-Length", "/api/auth/login", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: chunkedOversizeBody,
+  duplex: "half"
+}, 413);
 
 const login = await check("login accepts configured password", "/api/auth/login", {
   method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password })

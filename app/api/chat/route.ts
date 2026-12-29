@@ -21,7 +21,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const denied = requireNOVAAuth(req);
   if (denied) return denied;
-  const blocked = guardRequest(req, "chat", 12, 60_000, 256 * 1024);
+  const blocked = await guardRequest(req, "chat", 12, 60_000, 256 * 1024);
   if (blocked) return blocked;
 
   try {

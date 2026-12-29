@@ -8,7 +8,7 @@ export const maxDuration = 60;
 export async function POST(req: NextRequest) {
   const denied = requireNOVAAuth(req);
   if (denied) return denied;
-  const blocked = guardRequest(req, "transcribe", 4, 60_000, 4.4 * 1024 * 1024);
+  const blocked = await guardRequest(req, "transcribe", 4, 60_000, 4.4 * 1024 * 1024);
   if (blocked) return blocked;
 
   try {

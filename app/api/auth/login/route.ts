@@ -4,7 +4,7 @@ import { authConfigured, createSessionToken, setSessionCookie } from "../../_lib
 import { guardRequest } from "../../_lib/guard";
 
 export async function POST(req: NextRequest) {
-  const blocked = guardRequest(req, "auth-login", 5, 60_000, 4096);
+  const blocked = await guardRequest(req, "auth-login", 5, 60_000, 4096);
   if (blocked) return blocked;
   if (!authConfigured()) {
     return NextResponse.json({ error: "Akses belum dikonfigurasi. Tambahkan NOVA_ACCESS_PASSWORD minimal 16 karakter di Vercel." }, { status: 503 });
