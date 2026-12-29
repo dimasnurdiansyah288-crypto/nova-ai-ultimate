@@ -56,11 +56,25 @@ const providers: Record<Provider, { name: string; model: string }> = {
 
 const menu = [
   { id: 'chat', icon: '✳', name: 'AI Chat' },
+  { id: 'prompts', icon: '✧', name: 'Prompt Library' },
   { id: 'image', icon: '▧', name: 'AI Image' },
   { id: 'video', icon: '▷', name: 'AI Video' },
   { id: 'voice', icon: '♫', name: 'AI Voice' },
   { id: 'models', icon: '☷', name: 'All AI Models' },
   { id: 'transcribe', icon: '▤', name: 'AI Transcription' },
+];
+
+const promptTemplates = [
+  { category: 'Menulis', title: 'Email profesional', description: 'Susun email yang sopan, jelas, dan ringkas.', prompt: 'Bantu saya menulis email profesional tentang [topik]. Tujuan email: [tujuan]. Penerima: [penerima]. Gunakan bahasa yang sopan, jelas, dan ringkas.' },
+  { category: 'Belajar', title: 'Tutor pribadi', description: 'Pelajari topik dari dasar dengan contoh dan latihan.', prompt: 'Jadilah tutor pribadi saya. Jelaskan [topik] dari tingkat dasar, gunakan contoh sederhana, lalu berikan 5 soal latihan beserta pembahasan setelah saya menjawab.' },
+  { category: 'Coding', title: 'Review dan debug kode', description: 'Cari bug, jelaskan penyebab, dan sarankan perbaikan.', prompt: 'Tinjau kode berikut. Cari bug, risiko keamanan, dan masalah performa. Jelaskan penyebabnya, berikan versi perbaikan, dan jangan mengubah perilaku yang sudah benar. Kode: [tempel kode].' },
+  { category: 'Kreativitas', title: 'Brainstorming ide', description: 'Hasilkan ide yang bervariasi dan bisa dijalankan.', prompt: 'Buat 10 ide kreatif tentang [topik/tujuan]. Untuk setiap ide, jelaskan konsep, target pengguna, keunikan, tingkat kesulitan, dan langkah pertama untuk memulainya.' },
+  { category: 'Produktivitas', title: 'Ringkas dokumen', description: 'Ambil inti, keputusan, dan hal yang perlu ditindaklanjuti.', prompt: 'Ringkas teks berikut menjadi: inti pembahasan, 5 poin penting, keputusan, risiko, dan daftar tindakan berikutnya. Gunakan bahasa Indonesia yang jelas. Teks: [tempel teks].' },
+  { category: 'Bahasa', title: 'Penerjemah kontekstual', description: 'Terjemahkan dengan nada dan konteks yang tepat.', prompt: 'Terjemahkan teks berikut ke [bahasa tujuan]. Pertahankan makna, konteks, dan nada aslinya. Setelah terjemahan, jelaskan istilah atau ungkapan yang sulit. Teks: [tempel teks].' },
+  { category: 'Perencanaan', title: 'Rencana belajar 30 hari', description: 'Susun jadwal belajar bertahap dengan target terukur.', prompt: 'Buat rencana belajar 30 hari untuk menguasai [keterampilan]. Bagi menjadi target harian, latihan praktis, evaluasi mingguan, dan indikator keberhasilan. Sesuaikan untuk pemula dengan waktu [menit] per hari.' },
+  { category: 'Keputusan', title: 'Analisis pilihan', description: 'Bandingkan opsi dengan kriteria yang transparan.', prompt: 'Bantu saya membandingkan [pilihan A] dan [pilihan B]. Gunakan kriteria biaya, manfaat, risiko, waktu, dan dampak jangka panjang. Tampilkan asumsi, hal yang belum diketahui, dan rekomendasi bersyarat.' },
+  { category: 'Karier', title: 'Latihan wawancara', description: 'Simulasikan wawancara dan beri umpan balik jawaban.', prompt: 'Jadilah pewawancara untuk posisi [posisi]. Ajukan satu pertanyaan setiap kali, tunggu jawaban saya, lalu beri umpan balik yang jujur dan contoh jawaban yang lebih kuat.' },
+  { category: 'Konten', title: 'Kalender konten 7 hari', description: 'Rencanakan ide konten dengan variasi format.', prompt: 'Buat kalender konten 7 hari tentang [topik] untuk [platform] dengan target [audiens]. Sertakan hook, ide visual, caption, ajakan bertindak, dan variasi format.' },
 ];
 
 export default function Home() {
@@ -71,6 +85,7 @@ export default function Home() {
   const [authError, setAuthError] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
   const [active, setActive] = useState('chat');
+  const [promptSearch, setPromptSearch] = useState('');
   const [provider, setProvider] = useState<Provider>('auto');
   const [chatModels, setChatModels] = useState<Array<{id:string;name:string;isFree:boolean;provider:string}>>([]);
   const [chatModel, setChatModel] = useState('openrouter/free');
@@ -910,6 +925,33 @@ export default function Home() {
               {storageWarning && <p className="history-warning" role="status">{storageWarning}</p>}
             </div>
           </>
+        ) : active === 'prompts' ? (
+          <div className="prompt-library">
+            <div className="eyebrow">NOVA WORKFLOW TOOLS</div>
+            <h1>Prompt <span>Library</span></h1>
+            <p>Pilih template, sesuaikan bagian dalam tanda kurung, lalu gunakan langsung di AI Chat.</p>
+            <input
+              className="prompt-search"
+              type="search"
+              value={promptSearch}
+              onChange={(event) => setPromptSearch(event.target.value)}
+              placeholder="Cari template atau kategori..."
+              aria-label="Cari template prompt"
+            />
+            <div className="prompt-grid">
+              {promptTemplates.filter((item) => (item.title + ' ' + item.category + ' ' + item.description).toLowerCase().includes(promptSearch.trim().toLowerCase())).map((item) => (
+                <article className="prompt-card" key={item.title}>
+                  <span className="prompt-category">{item.category}</span>
+                  <h2>{item.title}</h2>
+                  <p>{item.description}</p>
+                  <button onClick={() => { setMessage(item.prompt); setActive('chat'); setSidebar(false); }}>Gunakan template <span>→</span></button>
+                </article>
+              ))}
+            </div>
+            {promptTemplates.every((item) => !(item.title + ' ' + item.category + ' ' + item.description).toLowerCase().includes(promptSearch.trim().toLowerCase())) && (
+              <p className="prompt-empty">Tidak ada template yang cocok.</p>
+            )}
+          </div>
         ) : active === 'image' ? (
           <div className="image-studio">
             <div className="eyebrow">NOVA CREATIVE STUDIO</div>
@@ -1392,6 +1434,19 @@ export default function Home() {
           font-weight: bold;
         }
 
+        .prompt-library { width: 100%; max-width: 1100px; margin: 0 auto; padding: 34px clamp(16px, 4vw, 48px) 60px; overflow-y: auto; }
+        .prompt-library h1 { margin: 10px 0; color: #f4eee8; font-size: clamp(28px, 4vw, 42px); }
+        .prompt-library h1 span { color: #e7a17e; }
+        .prompt-library > p { max-width: 620px; color: #a69b92; line-height: 1.6; }
+        .prompt-search { width: 100%; max-width: 460px; margin: 18px 0 22px; padding: 12px 14px; border: 1px solid #494039; border-radius: 10px; color: #f4eee8; background: #211d1a; outline-offset: 3px; }
+        .prompt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); gap: 14px; }
+        .prompt-card { display: flex; flex-direction: column; min-height: 190px; padding: 18px; border: 1px solid #3c342f; border-radius: 14px; background: linear-gradient(145deg, #25211e, #1c1a18); }
+        .prompt-category { color: #e5a17d; font-size: 10px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+        .prompt-card h2 { margin: 10px 0 6px; color: #f0e8e1; font-size: 16px; }
+        .prompt-card p { flex: 1; margin: 0 0 16px; color: #a79b92; font-size: 12px; line-height: 1.55; }
+        .prompt-card button { display: flex; justify-content: space-between; align-items: center; padding: 9px 11px; border: 1px solid #775846; border-radius: 8px; color: #f1c0a4; background: #34271f; font-size: 12px; }
+        .prompt-card button:hover { background: #493326; }
+        .prompt-empty { padding: 20px 0; color: #a79b92; }
         .image-studio { width: calc(100% - 40px); max-width: 760px; margin: auto; padding: 55px 0; }
         .media-studio { width: calc(100% - 40px); max-width: 760px; margin: auto; padding: 55px 0; }
         .media-studio h1 { font-size: clamp(36px, 6vw, 54px); margin: 14px 0; letter-spacing: -2px; }
