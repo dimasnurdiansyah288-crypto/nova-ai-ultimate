@@ -13,6 +13,13 @@ NOVA AI is a mobile-friendly AI workspace that connects to external model servic
 
 A model shown as free in a catalog is not a guarantee of account eligibility, available quota, uptime, or response speed.
 
+## Privacy and third-party processing
+
+- When chat is enabled, conversation messages are sent to OpenRouter Free Router for model processing.
+- Image prompts are sent to Pollinations' public image service to generate images.
+- Do not submit passwords, API keys, private personal information, or confidential work data to these external services.
+- Chat history is stored in the current browser's local storage; it is not synced across devices or automatically cleared by signing out.
+
 ## Free-only policy
 
 NOVA is in strict free-only mode. Chat requests are restricted server-side to `openrouter/free`; image generation uses Pollinations' public image service. Paid and unknown-cost providers are rejected by the API, not merely hidden in the interface. Video, cloud voice, transcription, embeddings, and reranking remain disabled until a provider with genuinely zero pricing is verified. Public free services can still impose limits, throttling, or outages.

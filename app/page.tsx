@@ -321,6 +321,33 @@ export default function Home() {
     setMessage('');
   }
 
+  function exportChat() {
+    if (!messages.length) return;
+    const transcript = [
+      '# NOVA AI — Percakapan',
+      '',
+      'Diekspor: ' + new Date().toLocaleString(),
+      '',
+      ...messages.flatMap((item) => [
+        '### ' + (item.role === 'user' ? 'Kamu' : 'NOVA AI'),
+        '',
+        item.content,
+        '',
+        '---',
+        ''
+      ])
+    ].join('\\n');
+    const blob = new Blob([transcript], { type: 'text/markdown;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'nova-ai-chat-' + new Date().toISOString().slice(0, 10) + '.md';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   const currentMenu = menu.find((item) => item.id === active);
 
   return (
@@ -480,7 +507,8 @@ export default function Home() {
                   </button>
                 </div>
               </div>
-              <p className="disclaimer">NOVA AI dapat membuat kesalahan. Periksa informasi penting.</p>
+              <p className="disclaimer">NOVA AI dapat membuat kesalahan. Periksa informasi penting. Pesan diproses melalui OpenRouter Free Router; jangan kirim kata sandi, API key, atau data rahasia.</p>
+              {messages.length > 0 && <button className="export-chat" onClick={exportChat}>↓ Ekspor percakapan (.md)</button>}
               {messages.length > 60 && <p className="history-notice">Percakapan panjang: 60 pesan terakhir dikirim sebagai konteks ke model. Riwayat lokal tetap menyimpan hingga 200 pesan.</p>}
               {storageWarning && <p className="history-warning" role="status">{storageWarning}</p>}
             </div>
@@ -552,6 +580,7 @@ export default function Home() {
             {imageError && <p className="image-error">{imageError}</p>}
             {imageUrls.length > 0 && <div className="image-gallery">{imageUrls.map((url, index) => <div className="image-result" key={url}><img src={url} alt={`Hasil gambar AI ${index + 1}`} onError={() => setImageError("Gambar tidak dapat dimuat dari layanan Pollinations. Coba lagi beberapa saat; NOVA tidak akan beralih ke provider berbayar.")} /><a href={url} target="_blank" rel="noreferrer">Buka gambar {index + 1} ukuran penuh</a></div>)}</div>}
             <p className="image-note">Mode gratis saat ini hanya menggunakan Pollinations. Layanan publik dapat mengalami antrean, batas penggunaan, atau gangguan.</p>
+            <p className="image-note">Privasi: prompt gambar dikirim ke layanan publik Pollinations untuk diproses. Jangan masukkan data pribadi, kata sandi, atau informasi rahasia.</p>
           </div>
         ) : active === 'video' ? (
           <div className="media-studio">
@@ -766,6 +795,9 @@ export default function Home() {
           padding: 0 28px;
         }
         .top-title { font-size: 14px; font-weight: 700; }
+        .export-chat { display: inline-flex; align-items: center; gap: 7px; margin: 8px 0; padding: 9px 12px; border: 1px solid #494039; border-radius: 8px; color: #e9b494; background: #1b1918; font-size: 12px; font-weight: 600; }
+        .export-chat:hover { background: #29221e; border-color: #8c6650; }
+        .export-chat:focus-visible { outline: 2px solid #e69b75; outline-offset: 2px; }
         .provider {
           background: #202020;
           color: white;
