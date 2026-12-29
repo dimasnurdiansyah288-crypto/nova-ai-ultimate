@@ -28,6 +28,13 @@ function sortSavedChats(chats: SavedChat[]) {
   ).slice(0, 10);
 }
 
+function savedChatMatchesQuery(chat: SavedChat, query: string) {
+  const normalized = query.trim().toLowerCase();
+  if (!normalized) return true;
+  return chat.title.toLowerCase().includes(normalized) ||
+    chat.messages.some((message) => message.content.toLowerCase().includes(normalized));
+}
+
 function isSavedChat(item: unknown): item is SavedChat {
   if (!item || typeof item !== 'object') return false;
   const value = item as Partial<SavedChat>;
@@ -624,7 +631,7 @@ export default function Home() {
               disabled={loading}
             />
             <div className="history-items">
-              {archivedChats.filter((chat) => chat.title.toLowerCase().includes(historyQuery.toLowerCase())).map((chat) => (
+              {archivedChats.filter((chat) => savedChatMatchesQuery(chat, historyQuery)).map((chat) => (
                 <div className="history-row" key={chat.id}>
                   {editingChatId === chat.id ? (
                     <div className="history-rename">
@@ -655,7 +662,7 @@ export default function Home() {
                   )}
                 </div>
               ))}
-              {archivedChats.every((chat) => !chat.title.toLowerCase().includes(historyQuery.toLowerCase())) && (
+              {archivedChats.every((chat) => !savedChatMatchesQuery(chat, historyQuery)) && (
                 <p className="history-empty">Tidak ada percakapan yang cocok.</p>
               )}
             </div>
