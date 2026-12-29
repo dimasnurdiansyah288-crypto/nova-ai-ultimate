@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
         { status: 413 }
       );
     }
-    if (file.type && !(/^(audio\\/|video\\/webm$|application\\/octet-stream$)/i.test(file.type))) {
+    if (file.type && !(/^(audio\/|video\/webm$|application\/octet-stream$)/i.test(file.type))) {
       return NextResponse.json({ error: "Format file harus berupa audio yang didukung." }, { status: 415 });
     }
 
