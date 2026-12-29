@@ -24,7 +24,7 @@ The NOVA image API accepts a prompt, aspect ratio, visual style, mood, and engin
 - `engine: "pollinations"` selects Pollinations explicitly.
 - Paid or unverified-cost engine identifiers are rejected server-side with HTTP 403.
 
-The route returns a URL under `https://image.pollinations.ai/`. The actual image is delivered by Pollinations when the browser loads that URL. NOVA displays a clear error if the image cannot be loaded. Pollinations is a public third-party service: uptime, speed, quota, and output quality are not guaranteed. The route does not claim that an image was successfully rendered merely because it returned a URL.
+The route returns a URL under `https://image.pollinations.ai/`. The actual image is delivered by Pollinations when the browser loads that URL. `GET /api/status` reports the Vercel environment and commit SHA when those system variables are available; it is marked `no-store` to help avoid stale deployment information. NOVA displays a clear error if the image cannot be loaded. Pollinations is a public third-party service: uptime, speed, quota, and output quality are not guaranteed. The route does not claim that an image was successfully rendered merely because it returned a URL.
 
 ## Chat and model catalog
 

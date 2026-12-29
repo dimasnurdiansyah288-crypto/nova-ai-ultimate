@@ -15,8 +15,8 @@
 11. Open `/api/status` and inspect the status:
     - `setup_required`: `NOVA_ACCESS_PASSWORD` is missing or too short.
     - `degraded`: authentication is configured, but `OPENROUTER_API_KEY` is missing.
-    - `operational`: authentication and the OpenRouter key are configured. Public Pollinations availability is still not guaranteed.
-12. Test Chat and Image. Video, Voice, Transcription, Embeddings, and Reranking should remain disabled until a verified free provider is integrated.
+    - `configured`: authentication and the OpenRouter key are configured. This checks configuration only; it does not prove the key is valid or that OpenRouter quota is available.
+12. Check the `deployment.commit` and `deployment.environment` fields in `/api/status` to identify the deployed revision. Test Chat and Image. Video, Voice, Transcription, Embeddings, and Reranking should remain disabled until a verified free provider is integrated.
 
 ## Strict free-only configuration
 

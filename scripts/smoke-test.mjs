@@ -20,13 +20,20 @@ async function check(name, path, options, expectedStatus, verify) {
 if (!password || password.length < 16) throw new Error("CI test password is missing or too short.");
 
 const { body: status } = await request("/api/status");
-if (status.service !== "NOVA AI API Gateway" || status.freeOnly !== true || !status.features || !status.security) {
+if (status.service !== "NOVA AI API Gateway" || status.freeOnly !== true || status.status !== "degraded" || !status.features || !status.security || !status.deployment) {
   throw new Error("Unexpected status response shape.");
 }
 if (JSON.stringify(status).match(/sk-or-v1-[A-Za-z0-9_-]{12,}|sk-[A-Za-z0-9_-]{12,}/)) {
   throw new Error("A credential-like value appeared in the status response.");
 }
-console.log("PASS status endpoint");
+if (status.features.chat.configured !== false || status.features.image.provider !== "Pollinations public image service") {
+  throw new Error("Status endpoint reported unexpected provider configuration.");
+}
+if (typeof status.deployment.platform !== "string" || typeof status.deployment.environment !== "string" ||
+    !(status.deployment.commit === null || typeof status.deployment.commit === "string")) {
+  throw new Error("Deployment metadata has an invalid shape.");
+}
+console.log("PASS status endpoint and deployment metadata");
 
 await check("model catalog rejects unknown category", "/api/models?modality=not-a-real-category", undefined, 400);
 await check("auth session is configured but unauthenticated", "/api/auth/session", undefined, 200, (body) => {
