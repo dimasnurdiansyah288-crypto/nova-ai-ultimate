@@ -19,7 +19,7 @@ A model shown as free in a catalog is not a guarantee of account eligibility, av
 - When chat is enabled, conversation messages are sent to OpenRouter Free Router for model processing.
 - Image prompts are sent to Pollinations' public image service to generate images.
 - Do not submit passwords, API keys, private personal information, or confidential work data to these external services.
-- Chat history is stored in the current browser's local storage; it is not synced across devices or automatically cleared by signing out.
+- Chat history and up to 10 archived conversations are stored in the current browser's local storage; they are not synced across devices or automatically cleared by signing out.
 
 ## Free-only policy
 

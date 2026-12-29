@@ -8,6 +8,30 @@ type Message = {
   content: string;
 };
 
+type SavedChat = {
+  id: string;
+  title: string;
+  messages: Message[];
+  updatedAt: number;
+};
+
+function isMessage(item: unknown): item is Message {
+  if (!item || typeof item !== 'object') return false;
+  const value = item as Partial<Message>;
+  return (value.role === 'user' || value.role === 'assistant') && typeof value.content === 'string';
+}
+
+function isSavedChat(item: unknown): item is SavedChat {
+  if (!item || typeof item !== 'object') return false;
+  const value = item as Partial<SavedChat>;
+  return typeof value.id === 'string' &&
+    typeof value.title === 'string' &&
+    typeof value.updatedAt === 'number' &&
+    Array.isArray(value.messages) &&
+    value.messages.length > 0 &&
+    value.messages.every(isMessage);
+}
+
 type Provider = 'auto' | 'openrouter';
 
 const providers: Record<Provider, { name: string; model: string }> = {
@@ -37,6 +61,8 @@ export default function Home() {
   const [chatModel, setChatModel] = useState('openrouter/free');
   const [message, setMessage] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
+  const [archivedChats, setArchivedChats] = useState<SavedChat[]>([]);
+  const [historyQuery, setHistoryQuery] = useState('');
   const [historyReady, setHistoryReady] = useState(false);
   const [storageWarning, setStorageWarning] = useState('');
   const [loading, setLoading] = useState(false);
@@ -92,15 +118,26 @@ export default function Home() {
       if (saved) {
         const parsed: unknown = JSON.parse(saved);
         if (Array.isArray(parsed)) {
-          const valid = parsed.filter((item): item is Message =>
-            Boolean(item) &&
-            typeof item === 'object' &&
-            ((item as Message).role === 'user' || (item as Message).role === 'assistant') &&
-            typeof (item as Message).content === 'string'
-          ).slice(-200);
-          setMessages(valid);
+          setMessages(parsed.filter(isMessage).slice(-200));
         } else {
           setStorageWarning('Format riwayat lama tidak valid. Riwayat baru akan disimpan dengan aman.');
+        }
+      }
+      const savedArchive = localStorage.getItem('nova-chat-archive');
+      if (savedArchive) {
+        const parsedArchive: unknown = JSON.parse(savedArchive);
+        if (Array.isArray(parsedArchive)) {
+          const validArchive = parsedArchive.filter(isSavedChat).slice(0, 10).map((chat) => ({
+            ...chat,
+            title: chat.title.slice(0, 80),
+            messages: chat.messages.slice(-200)
+          }));
+          setArchivedChats(validArchive);
+          if (validArchive.length !== parsedArchive.length) {
+            setStorageWarning('Sebagian riwayat arsip tidak valid dan dilewati. Riwayat yang valid tetap dipertahankan.');
+          }
+        } else {
+          setStorageWarning('Format arsip chat tidak valid. Riwayat aktif tetap tersedia.');
         }
       }
     } catch {
@@ -114,11 +151,12 @@ export default function Home() {
     if (!historyReady) return;
     try {
       localStorage.setItem('nova-chat', JSON.stringify(messages.slice(-200)));
+      localStorage.setItem('nova-chat-archive', JSON.stringify(archivedChats.slice(0, 10)));
       setStorageWarning('');
     } catch {
       setStorageWarning('Penyimpanan perangkat penuh atau tidak tersedia. Ekspor/cadangkan percakapan penting sebelum menutup halaman.');
     }
-  }, [messages, historyReady]);
+  }, [messages, archivedChats, historyReady]);
 
   useEffect(() => {
     fetch('/api/models?modality=video').then((res) => res.json()).then((data) => { const models = Array.isArray(data.models) ? data.models : []; setVideoModels(models); if (models.length) setVideoModel(models[0].id); }).catch(() => setVideoModels([]));
@@ -315,10 +353,42 @@ export default function Home() {
     }
   }
 
+  function archiveConversation(conversationMessages: Message[]) {
+    if (!conversationMessages.length) return;
+    const firstUserMessage = conversationMessages.find((item) => item.role === 'user')?.content || 'Percakapan baru';
+    const title = firstUserMessage.replace(/\s+/g, ' ').trim().slice(0, 60) || 'Percakapan baru';
+    const archived: SavedChat = {
+      id: Date.now().toString() + '-' + Math.random().toString(36).slice(2, 8),
+      title,
+      messages: conversationMessages.slice(-200),
+      updatedAt: Date.now()
+    };
+    setArchivedChats((current) => [archived, ...current].slice(0, 10));
+  }
+
   function newChat() {
     if (loading) return;
+    archiveConversation(messages);
     setMessages([]);
     setMessage('');
+    setHistoryQuery('');
+  }
+
+  function openArchivedChat(id: string) {
+    if (loading) return;
+    const selected = archivedChats.find((chat) => chat.id === id);
+    if (!selected) return;
+    archiveConversation(messages);
+    setArchivedChats((current) => current.filter((chat) => chat.id !== id));
+    setMessages(selected.messages);
+    setMessage('');
+    setActive('chat');
+    setSidebar(false);
+  }
+
+  function deleteArchivedChat(id: string) {
+    if (loading) return;
+    setArchivedChats((current) => current.filter((chat) => chat.id !== id));
   }
 
   function exportChat() {
@@ -377,9 +447,38 @@ export default function Home() {
           <button className="close-menu" aria-label="Tutup menu navigasi" onClick={() => setSidebar(false)}>×</button>
         </div>
 
-        <button className="new-chat" onClick={newChat}>
+        <button className="new-chat" onClick={newChat} disabled={loading}>
           ＋ &nbsp; New Chat
         </button>
+
+        {archivedChats.length > 0 && (
+          <div className="chat-history">
+            <div className="menu-label">RIWAYAT CHAT</div>
+            <input
+              className="history-search"
+              type="search"
+              aria-label="Cari riwayat percakapan"
+              placeholder="Cari percakapan..."
+              value={historyQuery}
+              onChange={(event) => setHistoryQuery(event.target.value)}
+              disabled={loading}
+            />
+            <div className="history-items">
+              {archivedChats.filter((chat) => chat.title.toLowerCase().includes(historyQuery.toLowerCase())).map((chat) => (
+                <div className="history-row" key={chat.id}>
+                  <button className="history-open" onClick={() => openArchivedChat(chat.id)} disabled={loading} title={chat.title}>
+                    {chat.title}
+                  </button>
+                  <button className="history-delete" onClick={() => deleteArchivedChat(chat.id)} disabled={loading} aria-label={'Hapus percakapan ' + chat.title} title="Hapus percakapan">×</button>
+                </div>
+              ))}
+              {archivedChats.every((chat) => !chat.title.toLowerCase().includes(historyQuery.toLowerCase())) && (
+                <p className="history-empty">Tidak ada percakapan yang cocok.</p>
+              )}
+            </div>
+            <p className="history-limit">Maksimal 10 arsip tersimpan di perangkat ini.</p>
+          </div>
+        )}
 
         <div className="menu-label">WORKSPACE</div>
 
@@ -760,6 +859,17 @@ export default function Home() {
           font-weight: 700;
           text-align: left;
         }
+        .chat-history { min-height: 0; display: flex; flex-direction: column; margin-top: 10px; }
+        .chat-history .menu-label { margin: 18px 10px 10px; }
+        .history-search { width: 100%; padding: 9px 10px; border: 1px solid #38332f; border-radius: 8px; color: #f4f1ed; background: #1c1b1a; font-size: 12px; outline: none; }
+        .history-search:focus { border-color: #d69a79; }
+        .history-items { display: flex; flex-direction: column; gap: 4px; max-height: 260px; overflow-y: auto; margin-top: 8px; }
+        .history-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
+        .history-open { flex: 1; min-width: 0; overflow: hidden; padding: 9px 8px; border: 0; border-radius: 7px; color: #bdb5af; background: transparent; text-align: left; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+        .history-open:hover { color: #f4c0a3; background: #29221e; }
+        .history-delete { flex: 0 0 28px; width: 28px; height: 28px; border: 0; border-radius: 6px; color: #8d8179; background: transparent; font-size: 17px; }
+        .history-delete:hover { color: #ffaaa0; background: #342321; }
+        .history-empty, .history-limit { margin: 7px 4px; color: #817a75; font-size: 10px; line-height: 1.5; }
         .menu-label {
           color: #777;
           font-size: 10px;
@@ -1079,6 +1189,7 @@ export default function Home() {
           .top-title { margin-right: auto; margin-left: 13px; }
           .chat-area { padding: 20px 17px; }
           .welcome { padding-top: 65px; }
+          .history-items { max-height: 180px; }
           .welcome h1 { font-size: 37px; }
           .suggestions { flex-direction: column; align-items: stretch; }
           .composer-wrap { width: calc(100% - 24px); }

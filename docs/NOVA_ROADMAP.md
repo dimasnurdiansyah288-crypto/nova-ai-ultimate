@@ -39,9 +39,9 @@ Free-only mode means only explicitly zero-priced models and no-charge public/bro
 
 ## Memory and conversation management
 
-21. Browser chat persistence — **Existing**: localStorage.
-22. Search conversations — **Planned**.
-23. Rename, pin, and delete chats — **Planned**.
+21. Browser chat persistence — **Existing**: active chat and up to 10 archived conversations in localStorage.
+22. Search conversations — **Partial**: searches archived conversation titles locally.
+23. Rename, pin, and delete chats — **Partial**: archived conversations can be deleted; rename and pin remain planned.
 24. Chat folders/workspaces — **Planned**.
 25. User-controlled memory settings — **Planned**.
 26. Conversation import/export — **Planned**.
