@@ -213,7 +213,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const denied = requireNOVAAuth(req);
   if (denied) return denied;
-  const blocked = guardRequest(req, "image", 3, 60_000, 32 * 1024);
+  const blocked = guardRequest(req, "image", 4, 60_000, 32 * 1024);
   if (blocked) return blocked;
   try {
     const body = await req.json();
