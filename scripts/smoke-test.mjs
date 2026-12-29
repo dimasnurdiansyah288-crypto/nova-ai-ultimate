@@ -19,7 +19,7 @@ async function check(name, path, options, expectedStatus, verify) {
 
 if (!password || password.length < 16) throw new Error("CI test password is missing or too short.");
 
-const { body: status } = await request("/api/status");
+const { body: status, response: statusResponse } = await request("/api/status");
 if (status.service !== "NOVA AI API Gateway" || status.freeOnly !== true || status.status !== "degraded" || !status.features || !status.security || !status.deployment) {
   throw new Error("Unexpected status response shape.");
 }
@@ -32,6 +32,19 @@ if (status.features.chat.configured !== false || status.features.image.provider 
 if (typeof status.deployment.platform !== "string" || typeof status.deployment.environment !== "string" ||
     !(status.deployment.commit === null || typeof status.deployment.commit === "string")) {
   throw new Error("Deployment metadata has an invalid shape.");
+}
+for (const [header, expected] of [
+  ["x-content-type-options", "nosniff"],
+  ["x-frame-options", "DENY"],
+  ["referrer-policy", "strict-origin-when-cross-origin"],
+  ["permissions-policy", "camera=(), geolocation=()"],
+]) {
+  if (statusResponse.headers.get(header) !== expected) {
+    throw new Error(`Missing or incorrect security header: ${header}`);
+  }
+}
+if (statusResponse.headers.has("x-powered-by")) {
+  throw new Error("The framework identification header should be disabled.");
 }
 console.log("PASS status endpoint and deployment metadata");
 
