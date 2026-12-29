@@ -30,15 +30,12 @@ Requirements: Node.js 20.9 or newer.
 
 ## Environment variables
 
-Optional provider keys are configured server-side:
+Only the following server-side variables are used in the current free-only configuration:
 
-- `OPENROUTER_API_KEY`
-- `GOOGLE_API_KEY`
-- `ANTHROPIC_API_KEY`
-- `OPENAI_API_KEY`
-- `FAL_KEY`
-- `REPLICATE_API_TOKEN`
+- `OPENROUTER_API_KEY` (optional; enables OpenRouter Free Router chat. Requests are restricted to the free router.)
 - `NOVA_ACCESS_PASSWORD` (required to unlock the app; use at least 16 characters)
+
+Other provider keys are not used by the current free-only routes. Do not add paid-provider keys unless the free-only policy is intentionally changed.
 
 Never place provider secrets in browser code, public repository files, screenshots, or chat messages. Set `NOVA_ACCESS_PASSWORD` in Vercel Project Settings → Environment Variables for Production, Preview, and Development as needed. The app will remain locked until this variable is configured and a new deployment is ready. Do not send the password in chat or commit it.
 
