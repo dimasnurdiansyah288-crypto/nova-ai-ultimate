@@ -432,12 +432,8 @@ export default function Home() {
         return;
       }
       const attachment = '[Dokumen: ' + file.name.slice(0, 120) + ']\n' + content;
-      if (message.length + attachment.length + 2 > 20_000) {
-        setHistoryNotice('Isi file dan pesan melebihi batas 20.000 karakter. Hapus sebagian teks lalu coba lagi.');
-        return;
-      }
-      setMessage(message ? message + '\n\n' + attachment : attachment);
-      setHistoryNotice('Isi file dibaca secara lokal. Periksa pesan, lalu kirim jika sudah siap.');
+      setMessage((current) => current ? current + '\n\n' + attachment : attachment);
+      setHistoryNotice('Isi file dibaca secara lokal. Periksa dan sesuaikan pesan hingga maksimal 20.000 karakter sebelum dikirim.');
     } catch {
       setHistoryNotice('File tidak dapat dibaca oleh browser.');
     }
@@ -483,6 +479,10 @@ export default function Home() {
   async function sendMessage(contentOverride?: string, baseMessages?: Message[]) {
     const content = (contentOverride ?? message).trim();
     if (!content || loading) return;
+    if (content.length > 20_000) {
+      setHistoryNotice('Pesan melebihi batas 20.000 karakter. Hapus sebagian teks sebelum mengirim.');
+      return;
+    }
     const userMessage: Message = { role: 'user', content };
     const next = [...(baseMessages ?? messages), userMessage].slice(-200);
     const requestMessages = next.slice(-60);
@@ -1236,7 +1236,7 @@ export default function Home() {
                 <div className="composer-tools">
                   <button type="button" className="attach-text" onClick={() => textFileInputRef.current?.click()} disabled={loading}>＋ Lampirkan teks</button>
                   <input ref={textFileInputRef} type="file" accept=".txt,.md,.csv,.json,text/plain,text/markdown,text/csv,application/json" hidden aria-label="Pilih dokumen teks" onChange={(event) => void loadTextAttachment(event)} />
-                  <small>.txt · .md · .csv · .json · maks. 100 KB</small>
+                  <small>.txt · .md · .csv · .json · maks. 100 KB · pesan maks. 20.000 karakter</small>
                 </div>
                 <textarea
                   aria-label="Tulis pesan untuk NOVA AI"
@@ -1256,7 +1256,7 @@ export default function Home() {
                   {loading ? (
                     <button className="send stop" aria-label="Hentikan respons" title="Hentikan respons" onClick={stopGeneration}>■</button>
                   ) : (
-                    <button className="send" aria-label="Kirim pesan" onClick={() => void sendMessage()} disabled={!message.trim()}>↑</button>
+                    <button className="send" aria-label="Kirim pesan" onClick={() => void sendMessage()} disabled={!message.trim() || message.length > 20_000}>↑</button>
                   )}
                 </div>
               </div>
