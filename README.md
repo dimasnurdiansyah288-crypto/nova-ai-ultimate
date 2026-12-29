@@ -14,6 +14,8 @@ NOVA AI is a mobile-friendly AI workspace that connects to external model servic
 
 A model shown as free in a catalog is not a guarantee of account eligibility, available quota, uptime, or response speed.
 
+Custom prompt templates are stored in the browser's local storage on the current device and are not synced. Do not save passwords, API keys, or confidential information in templates.
+
 ## Android and installability
 
 - Includes a web app manifest, standalone display mode, dark theme color, and an original SVG app icon for supported install flows.
