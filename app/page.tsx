@@ -417,7 +417,7 @@ export default function Home() {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
-    if (!/\\.(txt|md|csv|json)$/i.test(file.name)) {
+    if (!/\.(txt|md|csv|json)$/i.test(file.name)) {
       setHistoryNotice('Format belum didukung. Gunakan file .txt, .md, .csv, atau .json.');
       return;
     }
