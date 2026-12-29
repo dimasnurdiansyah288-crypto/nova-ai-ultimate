@@ -1,3 +1,11 @@
+import { readFile } from "node:fs/promises";
+
+const guardSource = await readFile(new URL("../app/api/_lib/guard.ts", import.meta.url), "utf8");
+if (!guardSource.includes("MAX_BUCKETS = 5000") || !guardSource.includes("OVERFLOW_BUCKET") || guardSource.includes("buckets.clear()")) {
+  throw new Error("Rate limiter must cap new identities without clearing active counters.");
+}
+console.log("PASS rate limiter preserves active counters at bucket capacity");
+
 const base = (process.env.NOVA_BASE_URL || "http://127.0.0.1:3000").replace(/\/$/, "");
 const password = process.env.NOVA_ACCESS_PASSWORD;
 
@@ -100,7 +108,11 @@ await check("rate limit blocks spoofed X-Forwarded-For bypass", "/api/auth/login
   method: "POST",
   headers: { "Content-Type": "application/json", "X-Forwarded-For": "198.51.100.14" },
   body: JSON.stringify({ password: "wrong-password-value" })
-}, 429);
+}, 429, (body, response) => {
+  if (!response.headers.get("cache-control")?.includes("no-store")) {
+    throw new Error("Rate-limit responses must not be cached.");
+  }
+});
 
 await check("session validates signed cookie", "/api/auth/session", { headers: authHeaders }, 200, (body) => {
   if (body.authenticated !== true) throw new Error("Signed session cookie was not accepted.");
