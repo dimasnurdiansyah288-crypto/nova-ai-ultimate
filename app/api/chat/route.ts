@@ -68,19 +68,33 @@ export async function POST(req: NextRequest) {
         "HTTP-Referer": process.env.NEXT_PUBLIC_APP_URL || "https://nova-ai-ultimate-6ox2.vercel.app",
         "X-Title": "NOVA AI"
       },
-      body: JSON.stringify({ model: FREE_MODEL, messages, max_tokens: 4096 }),
+      body: JSON.stringify({ model: FREE_MODEL, messages, max_tokens: 4096, stream: body.stream === true }),
       signal: AbortSignal.any([req.signal, AbortSignal.timeout(55_000)]),
       redirect: "error"
     });
 
-    const data = await response.json().catch(() => ({}));
     if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
       return NextResponse.json(
         { error: data?.error?.message || `OpenRouter Free Router gagal (${response.status}). Tidak ada fallback berbayar.` },
         { status: response.status >= 400 && response.status < 600 ? response.status : 502 }
       );
     }
 
+    if (body.stream === true) {
+      if (!response.body) {
+        return NextResponse.json({ error: "Penyedia tidak menyediakan aliran respons." }, { status: 502 });
+      }
+      return new Response(response.body, {
+        headers: {
+          "Content-Type": response.headers.get("content-type") || "text/event-stream; charset=utf-8",
+          "Cache-Control": "no-store, no-cache, no-transform",
+          "X-Accel-Buffering": "no"
+        }
+      });
+    }
+
+    const data = await response.json().catch(() => ({}));
     const text = data?.choices?.[0]?.message?.content;
     if (typeof text !== "string" || !text.trim()) {
       return NextResponse.json({ error: "Model tidak mengembalikan teks." }, { status: 502 });
