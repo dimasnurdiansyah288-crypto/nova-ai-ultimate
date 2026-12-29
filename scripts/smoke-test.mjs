@@ -58,8 +58,8 @@ const login = await check("login accepts configured password", "/api/auth/login"
   if (body.authenticated !== true) throw new Error("Login did not authenticate.");
   const cacheControl = response.headers.get("cache-control") || "";
   if (!cacheControl.includes("no-store")) throw new Error("Login response must not be cached.");
-  const cookieHeader = response.headers.get("set-cookie") || "";
-  if (!cookieHeader.includes("HttpOnly") || !cookieHeader.includes("SameSite=Lax")) {
+  const cookieHeader = (response.headers.get("set-cookie") || "").toLowerCase();
+  if (!cookieHeader.includes("httponly") || !cookieHeader.includes("samesite=lax")) {
     throw new Error("Session cookie must be HttpOnly and SameSite=Lax.");
   }
 });
