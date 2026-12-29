@@ -14,7 +14,7 @@ NOVA AI is a mobile-friendly AI workspace that connects to external model servic
 
 A model shown as free in a catalog is not a guarantee of account eligibility, available quota, uptime, or response speed.
 
-Custom prompt templates are stored in the browser's local storage on the current device and are not synced. Do not save passwords, API keys, or confidential information in templates.
+Custom prompt templates are stored in the browser's local storage on the current device and are not synced automatically. They can be exported to and restored from a JSON file. Do not save passwords, API keys, or confidential information in templates.
 
 ## Android and installability
 
