@@ -374,7 +374,7 @@ export default function Home() {
         <div className="brand">
           <span className="brand-icon">✳</span>
           <span>NOVA <b>AI</b></span>
-          <button className="close-menu" onClick={() => setSidebar(false)}>×</button>
+          <button className="close-menu" aria-label="Tutup menu navigasi" onClick={() => setSidebar(false)}>×</button>
         </div>
 
         <button className="new-chat" onClick={newChat}>
@@ -414,7 +414,7 @@ export default function Home() {
 
       <section className="workspace">
         <header className="topbar">
-          <button className="mobile-menu" onClick={() => setSidebar(true)}>☰</button>
+          <button className="mobile-menu" aria-label="Buka menu navigasi" onClick={() => setSidebar(true)}>☰</button>
           <div className="top-title">
             {currentMenu?.icon} &nbsp; {currentMenu?.name || 'NOVA AI'}
           </div>
@@ -442,6 +442,34 @@ export default function Home() {
             <div className="chat-area">
               {messages.length === 0 ? (
                 <div className="welcome">
+                  <div className="welcome-art" aria-hidden="true">
+                    <svg viewBox="0 0 520 210" role="presentation" focusable="false">
+                      <defs>
+                        <radialGradient id="nova-core" cx="38%" cy="30%" r="70%">
+                          <stop offset="0%" stopColor="#ffd8bf" />
+                          <stop offset="48%" stopColor="#e69b75" />
+                          <stop offset="100%" stopColor="#754b3d" />
+                        </radialGradient>
+                        <linearGradient id="nova-ring" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" stopColor="#f7c5a8" stopOpacity=".12" />
+                          <stop offset="48%" stopColor="#f2ad87" stopOpacity=".9" />
+                          <stop offset="100%" stopColor="#e69b75" stopOpacity=".12" />
+                        </linearGradient>
+                      </defs>
+                      <ellipse cx="260" cy="112" rx="205" ry="70" fill="none" stroke="#e69b75" strokeOpacity=".12" strokeWidth="1" />
+                      <ellipse cx="260" cy="112" rx="156" ry="54" fill="none" stroke="#e69b75" strokeOpacity=".2" strokeWidth="1" transform="rotate(-18 260 112)" />
+                      <circle cx="260" cy="106" r="62" fill="#e69b75" opacity=".09" />
+                      <circle cx="260" cy="106" r="48" fill="url(#nova-core)" />
+                      <ellipse cx="260" cy="106" rx="103" ry="25" fill="none" stroke="url(#nova-ring)" strokeWidth="7" transform="rotate(-18 260 106)" />
+                      <circle cx="154" cy="73" r="5" fill="#f6c4a5" />
+                      <circle cx="365" cy="143" r="4" fill="#f6c4a5" />
+                      <circle cx="395" cy="58" r="2.5" fill="#e69b75" />
+                      <circle cx="116" cy="145" r="2.5" fill="#e69b75" />
+                      <path d="M86 56l4 10 10 4-10 4-4 10-4-10-10-4 10-4z" fill="#f6c4a5" opacity=".8" />
+                      <path d="M423 115l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#f6c4a5" opacity=".7" />
+                      <path d="M210 24l2.5 6 6 2.5-6 2.5-2.5 6-2.5-6-6-2.5 6-2.5z" fill="#e69b75" opacity=".65" />
+                    </svg>
+                  </div>
                   <div className="welcome-symbol">✳</div>
                   <div className="eyebrow">YOUR PERSONAL AI WORKSPACE</div>
                   <h1>Halo, apa yang ingin<br />kamu <span>ciptakan?</span></h1>
@@ -460,7 +488,7 @@ export default function Home() {
                   </div>
                 </div>
               ) : (
-                <div className="messages">
+                <div className="messages" role="log" aria-live="polite" aria-relevant="additions text">
                   {messages.map((m, i) => (
                     <div className={`message ${m.role}`} key={i}>
                       <div className="message-avatar">
@@ -485,6 +513,7 @@ export default function Home() {
             <div className="composer-wrap">
               <div className="composer">
                 <textarea
+                  aria-label="Tulis pesan untuk NOVA AI"
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
                   onKeyDown={(e) => {
@@ -500,6 +529,7 @@ export default function Home() {
                   <span>↵ Enter untuk mengirim · Shift + Enter untuk baris baru</span>
                   <button
                     className="send"
+                    aria-label="Kirim pesan"
                     onClick={sendMessage}
                     disabled={loading || !message.trim()}
                   >
@@ -818,6 +848,8 @@ export default function Home() {
           text-align: center;
           padding-top: clamp(50px, 12vh, 130px);
         }
+        .welcome-art { width: min(100%, 470px); height: 170px; margin: 0 auto 2px; filter: drop-shadow(0 12px 28px #e69b7522); }
+        .welcome-art svg { width: 100%; height: 100%; overflow: visible; }
         .welcome-symbol {
           font-size: 45px;
           color: #e69b75;
