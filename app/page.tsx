@@ -19,11 +19,11 @@ type CustomPromptTemplate = {
 function isCustomPromptTemplate(item: unknown): item is CustomPromptTemplate {
   if (!item || typeof item !== 'object') return false;
   const value = item as Partial<CustomPromptTemplate>;
-  return typeof value.id === 'string' &&
+  return typeof value.id === 'string' && value.id.length > 0 && value.id.length <= 100 &&
     typeof value.category === 'string' && value.category.length <= 30 &&
-    typeof value.title === 'string' && value.title.length > 0 && value.title.length <= 60 &&
+    typeof value.title === 'string' && value.title.trim().length > 0 && value.title.length <= 60 &&
     typeof value.description === 'string' && value.description.length <= 120 &&
-    typeof value.prompt === 'string' && value.prompt.length > 0 && value.prompt.length <= 5000;
+    typeof value.prompt === 'string' && value.prompt.trim().length > 0 && value.prompt.length <= 5000;
 }
 
 type ImageHistoryItem = {
