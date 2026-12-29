@@ -652,15 +652,16 @@ export default function Home() {
       }
       const imported = backup.templates.filter(isCustomPromptTemplate).slice(0, 20);
       if (!imported.length) throw new Error('Tidak ada template valid di file tersebut.');
-      setCustomPrompts((current) => {
-        const seen = new Set<string>();
-        return [...imported, ...current].filter((item) => {
-          if (seen.has(item.id)) return false;
-          seen.add(item.id);
-          return true;
-        }).slice(0, 20);
-      });
-      setPromptNotice(imported.length + ' template dipulihkan. Maksimal 20 template kustom disimpan di perangkat ini.');
+      const newTemplates = imported.filter((item) => !customPrompts.some((current) => current.id === item.id));
+      if (!newTemplates.length) {
+        setPromptNotice('Semua template di file sudah ada di perangkat ini.');
+        return;
+      }
+      if (customPrompts.length + newTemplates.length > 20) {
+        throw new Error('Impor dibatalkan agar template lama tidak hilang. Hapus beberapa template terlebih dahulu; batasnya 20.');
+      }
+      setCustomPrompts((current) => [...newTemplates, ...current]);
+      setPromptNotice(newTemplates.length + ' template dipulihkan tanpa menimpa template yang sudah ada.');
     } catch (error) {
       setPromptNotice(error instanceof Error ? error.message : 'Gagal membaca cadangan template.');
     }
