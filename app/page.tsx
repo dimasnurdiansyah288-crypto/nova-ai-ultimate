@@ -5,6 +5,14 @@ import { isValidElement, useEffect, useRef, useState, type ReactNode } from 'rea
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
+function formatApiError(response: Response, payload: unknown, fallback: string) {
+  const message = payload && typeof payload === 'object' && 'error' in payload && typeof payload.error === 'string'
+    ? payload.error
+    : fallback;
+  const requestId = response.headers.get('x-request-id');
+  return message + ' (HTTP ' + response.status + (requestId ? ' · ID: ' + requestId : '') + ')';
+}
+
 type Message = {
   role: 'user' | 'assistant';
   content: string;
@@ -371,7 +379,7 @@ export default function Home() {
     if (active !== 'models') return;
     setCatalogLoading(true); setCatalogError('');
     fetch('/api/models?modality=' + encodeURIComponent(catalogModality))
-      .then(async (res) => { const data = await res.json(); if (!res.ok) throw new Error(data.error || 'Katalog model gagal dimuat.'); return data; })
+      .then(async (res) => { const data = await res.json(); if (!res.ok) throw new Error(formatApiError(res, data, 'Katalog model gagal dimuat.')); return data; })
       .then((data) => setCatalogModels(Array.isArray(data.models) ? data.models : []))
       .catch((error) => setCatalogError(error instanceof Error ? error.message : 'Gagal memuat katalog.'))
       .finally(() => setCatalogLoading(false));
@@ -386,7 +394,7 @@ export default function Home() {
       form.append('model', transcriptionModel);
       const response = await fetch('/api/transcribe', { method: 'POST', body: form });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Transkripsi gagal.');
+      if (!response.ok) throw new Error(formatApiError(response, data, 'Transkripsi gagal.'));
       setTranscriptionText(data.text || 'Tidak ada teks yang terdeteksi.');
     } catch (error) {
       setTranscriptionError(error instanceof Error ? error.message : 'Gagal melakukan transkripsi.');
@@ -407,7 +415,7 @@ export default function Home() {
     try {
       const response = await fetch('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: accessPassword }) });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Gagal masuk ke NOVA.');
+      if (!response.ok) throw new Error(formatApiError(response, data, 'Gagal masuk ke NOVA.'));
       setAuthenticated(true); setAccessPassword('');
     } catch (error) { setAuthError(error instanceof Error ? error.message : 'Gagal masuk ke NOVA.'); }
     finally { setAuthLoading(false); }
@@ -566,7 +574,7 @@ export default function Home() {
       if (controller.signal.aborted) return;
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || 'AI gagal memberikan jawaban.');
+        throw new Error(formatApiError(response, data, 'AI gagal memberikan jawaban.'));
       }
 
       const contentType = response.headers.get('content-type') || '';
@@ -666,7 +674,7 @@ export default function Home() {
     try {
       const response = await fetch('/api/video', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: videoPrompt.trim(), provider: videoProvider, model: videoModel }) });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Gagal memulai pembuatan video.');
+      if (!response.ok) throw new Error(formatApiError(response, data, 'Gagal memulai pembuatan video.'));
       setVideoRequestId(data.requestId);
       setVideoStatus('Video sedang dibuat. Proses dapat memerlukan beberapa menit.');
       for (let attempt = 0; attempt < 120; attempt++) {
@@ -689,7 +697,7 @@ export default function Home() {
     try {
       const response = await fetch('/api/voice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text: voiceText.trim(), provider: voiceProvider, model: voiceModel }) });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Gagal memulai pembuatan suara.');
+      if (!response.ok) throw new Error(formatApiError(response, data, 'Gagal memulai pembuatan suara.'));
       if (data.audio) { setVoiceUrl(data.audio); setVoiceStatus('Audio selesai dibuat menggunakan ' + (data.model || 'OpenRouter') + '.'); return; }
       setVoiceRequestId(data.requestId);
       setVoiceStatus('Suara sedang dibuat...');
@@ -726,7 +734,7 @@ export default function Home() {
         })
       });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'NOVA Image API gagal membuat gambar.');
+      if (!response.ok) throw new Error(formatApiError(response, data, 'NOVA Image API gagal membuat gambar.'));
       if (!Array.isArray(data.images) || !data.images[0]) throw new Error('Mesin AI tidak mengembalikan gambar.');
       const validUrls = data.images.filter((url: unknown) =>
         typeof url === 'string' && url.startsWith('https://image.pollinations.ai/')
