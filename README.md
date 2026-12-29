@@ -6,7 +6,7 @@ NOVA AI is a mobile-friendly AI workspace that connects to external model servic
 
 - AI chat through OpenRouter Free Router only, with token-by-token streaming and request cancellation.
 - A live OpenRouter model directory filtered to models with zero input and output prices.
-- Image generation through the public Pollinations image service.
+- Image generation through the public Pollinations image service, with a local history of up to 20 prompts and image links.
 - Server-side authentication, request validation, origin checks, best-effort per-instance rate limiting, and baseline browser security headers.
 - Browser-local chat history and a searchable library of reusable prompt templates.
 - Local Markdown export for the active conversation.
@@ -23,7 +23,7 @@ A model shown as free in a catalog is not a guarantee of account eligibility, av
 ## Privacy and third-party processing
 
 - When chat is enabled, conversation messages are sent to OpenRouter Free Router for model processing.
-- Image prompts are sent to Pollinations' public image service to generate images.
+- Image prompts are sent to Pollinations' public image service to generate images. A local image history stores up to 20 prompts and public image URLs in the browser; it does not upload image files to NOVA, and public URLs may expire or stop working.
 - Do not submit passwords, API keys, private personal information, or confidential work data to these external services.
 - Chat history and up to 10 archived conversations are stored in the current browser's local storage; they are not synced across devices or automatically cleared by signing out.
 - Active conversations can be exported as Markdown or JSON; a JSON backup includes the active conversation and up to 10 archived chats. Exports are downloaded locally and are not uploaded to NOVA. JSON backups can be restored into the local archive; importing does not overwrite the currently open conversation.
