@@ -61,7 +61,7 @@ export async function GET() {
     service: "NOVA Image API",
     engines: { pollinations: true },
     recommended: "auto",
-    note: "API key disimpan di server dan tidak dikirim ke browser."
+    note: "Menggunakan layanan gambar publik tanpa API key; ketersediaan dan batas layanan pihak ketiga dapat berubah."
   });
 }
 
