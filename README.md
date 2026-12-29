@@ -14,6 +14,12 @@ NOVA AI is a mobile-friendly AI workspace that connects to external model servic
 
 A model shown as free in a catalog is not a guarantee of account eligibility, available quota, uptime, or response speed.
 
+## Accessibility
+
+- Interactive controls expose a visible keyboard focus indicator.
+- The interface respects operating-system reduced-motion preferences and forced-colors modes.
+- These baseline styles do not replace manual screen-reader and device testing.
+
 ## Privacy and third-party processing
 
 - When chat is enabled, conversation messages are sent to OpenRouter Free Router for model processing.
