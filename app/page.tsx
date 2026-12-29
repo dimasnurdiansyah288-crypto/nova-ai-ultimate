@@ -1,7 +1,7 @@
 
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { isValidElement, useEffect, useRef, useState, type ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 
@@ -120,6 +120,13 @@ const promptTemplates = [
   { category: 'Konten', title: 'Kalender konten 7 hari', description: 'Rencanakan ide konten dengan variasi format.', prompt: 'Buat kalender konten 7 hari tentang [topik] untuk [platform] dengan target [audiens]. Sertakan hook, ide visual, caption, ajakan bertindak, dan variasi format.' },
 ];
 
+function markdownTextContent(node: ReactNode): string {
+  if (typeof node === 'string' || typeof node === 'number') return String(node);
+  if (Array.isArray(node)) return node.map(markdownTextContent).join('');
+  if (isValidElement<{ children?: ReactNode }>(node)) return markdownTextContent(node.props.children);
+  return '';
+}
+
 function MarkdownMessage({ content }: { content: string }) {
   return (
     <div className="markdown-content">
@@ -128,7 +135,25 @@ function MarkdownMessage({ content }: { content: string }) {
         components={{
           a: ({ node, ...props }) => <a {...props} target="_blank" rel="noopener noreferrer" />,
           img: ({ alt }) => <span className="markdown-image-block">[Gambar eksternal disembunyikan untuk privasi{alt ? ': ' + alt : ''}]</span>,
-          pre: ({ children }) => <pre className="markdown-pre">{children}</pre>,
+          pre: ({ children }) => {
+            const codeText = markdownTextContent(children);
+            return (
+              <div className="markdown-code-wrap">
+                <button
+                  className="copy-code"
+                  onClick={() => {
+                    if (codeText && navigator.clipboard?.writeText) {
+                      void navigator.clipboard.writeText(codeText).catch(() => {});
+                    }
+                  }}
+                  aria-label="Salin blok kode"
+                >
+                  Salin kode
+                </button>
+                <pre className="markdown-pre">{children}</pre>
+              </div>
+            );
+          },
         }}
       >
         {content}
