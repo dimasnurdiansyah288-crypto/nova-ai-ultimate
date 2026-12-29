@@ -53,7 +53,7 @@ async function generatePollinations(prompt: string, ratio: string) {
   };
   const [width, height] = dimensions[ratio] || dimensions["1:1"];
   const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=${width}&height=${height}&nologo=true`;
-  return { url, model: "Pollinations · fallback" };
+  return { url, model: "Pollinations · public image service" };
 }
 
 export async function GET() {
