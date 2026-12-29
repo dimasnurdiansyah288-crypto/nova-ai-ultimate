@@ -71,7 +71,10 @@ export async function POST(req: NextRequest) {
   const blocked = guardRequest(req, "image", 4, 60_000, 32 * 1024);
   if (blocked) return blocked;
   try {
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json({ error: "Body JSON tidak valid." }, { status: 400 });
+    }
     const prompt = typeof body.prompt === "string" ? body.prompt.trim() : "";
     if (!prompt) return NextResponse.json({ error: "Deskripsi gambar tidak boleh kosong." }, { status: 400 });
     if (prompt.length > 5000) return NextResponse.json({ error: "Prompt terlalu panjang. Maksimal 5.000 karakter." }, { status: 400 });

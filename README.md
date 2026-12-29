@@ -50,7 +50,7 @@ Protected generation endpoints require a signed, HttpOnly, SameSite=Lax session 
 
 - Production build: `npm run build`.
 - API smoke tests against a running NOVA server: `npm run test:smoke`.
-- The smoke suite currently covers 36 checks, including authentication, paid-provider rejection, Pollinations image response shape, request limits (including attempts to bypass login throttling with spoofed `X-Forwarded-For` headers), and logout. It does not call paid generation endpoints or spend provider credits.
+- The smoke suite currently covers 37 checks, including authentication and cookie/cache headers, malformed chat JSON rejection, paid-provider rejection, Pollinations image response shape, request limits (including attempts to bypass login throttling with spoofed `X-Forwarded-For` headers), and logout. It does not call paid generation endpoints or spend provider credits.
 
 GitHub Actions runs the production build and smoke tests on pushes and pull requests to `main`. `/api/status` includes Vercel deployment metadata (environment and commit SHA when Vercel provides them) and uses `Cache-Control: no-store`; this helps distinguish the deployed revision from the GitHub branch head.
 
