@@ -10,6 +10,7 @@ NOVA AI is a mobile-friendly AI workspace that connects to external model servic
 - Server-side authentication, request validation, origin checks, best-effort per-instance rate limiting, and baseline browser security headers.
 - Browser-local chat history, searchable reusable prompt templates, and one-tap copying of assistant responses and edit-and-resend for user messages.
 - Local Markdown export for the active conversation.
+- Local text extraction from PDF (up to 5 MB and 30 pages) and DOCX (up to 5 MB), alongside TXT/Markdown/CSV/JSON attachments. PDF and DOCX content is extracted in the browser and is not uploaded as a document to NOVA; only the text the user submits is sent to the selected AI provider.
 - API routes and UI placeholders for video, voice, transcription, embeddings, and reranking; cloud generation for these features is currently disabled.
 
 A model shown as free in a catalog is not a guarantee of account eligibility, available quota, uptime, or response speed.
@@ -23,7 +24,7 @@ Custom prompt templates are stored in the browser's local storage on the current
 
 ## Markdown rendering
 
-- The chat composer can read local .txt, .md, .csv, and .json files (100 KB max); content is inserted into the draft and is only sent when the user submits it. Assistant and user messages render CommonMark and GitHub Flavored Markdown (tables, task lists, strikethrough, and autolinks), with one-tap code-block copying.
+- The chat composer can read local .txt, .md, .csv, and .json files (100 KB max), PDF and DOCX files (5 MB max). PDF extraction is limited to the first 30 pages and PDF/DOCX text is capped at 12,000 characters. Extraction runs in the browser; files are not uploaded to NOVA. Extracted content is inserted into the draft and is only sent when the user submits it. Scanned PDFs without a text layer require OCR, which is not currently included. Assistant and user messages render CommonMark and GitHub Flavored Markdown (tables, task lists, strikethrough, and autolinks), with one-tap code-block copying.
 - Raw HTML is not enabled; external Markdown images are suppressed for privacy. Links open in a new tab with safe rel attributes.
 
 ## Accessibility
@@ -46,7 +47,7 @@ NOVA is in strict free-only mode. Chat requests are restricted server-side to `o
 
 ## Run locally
 
-Requirements: Node.js 22.x. Next.js 15.5.31 and React/React DOM 19.3.1 are pinned to patched security releases.
+Requirements: Node.js 22.x. Next.js 15.5.31 and React/React DOM 19.3.1 are pinned to patched security releases. PDF.js and Mammoth are open-source local document parsers; the PDF.js worker is copied into the public build output.
 
 1. Install dependencies: `npm install`.
 2. Copy `.env.example` to `.env.local`.
@@ -69,7 +70,7 @@ Protected generation endpoints require a signed, HttpOnly, SameSite=Lax session 
 
 - Production build: `npm run build`.
 - API smoke tests against a running NOVA server: `npm run test:smoke`.
-- The smoke suite currently covers 40 checks, including authentication and cookie/cache headers, malformed chat JSON rejection, paid-provider rejection, Pollinations image response shape, request limits for both declared and chunked bodies (including attempts to bypass login throttling with spoofed `X-Forwarded-For` headers), and logout. It does not call paid generation endpoints or spend provider credits.
+- The smoke suite currently covers 42 checks, including authentication and cookie/cache headers, malformed chat JSON rejection, paid-provider rejection, Pollinations image response shape, request limits for both declared and chunked bodies (including attempts to bypass login throttling with spoofed `X-Forwarded-For` headers), and logout. It does not call paid generation endpoints or spend provider credits.
 
 GitHub Actions runs the production build and smoke tests on pushes and pull requests to `main`. `/api/status` includes Vercel deployment metadata (environment and commit SHA when Vercel provides them) and uses `Cache-Control: no-store`; this helps distinguish the deployed revision from the GitHub branch head.
 

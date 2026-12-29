@@ -417,25 +417,84 @@ export default function Home() {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
-    if (!/\.(txt|md|csv|json)$/i.test(file.name)) {
-      setHistoryNotice('Format belum didukung. Gunakan file .txt, .md, .csv, atau .json.');
+
+    const extension = file.name.toLowerCase().split('.').pop() || '';
+    const isPlainText = ['txt', 'md', 'csv', 'json'].includes(extension);
+    const isPdf = extension === 'pdf';
+    const isDocx = extension === 'docx';
+    if (!isPlainText && !isPdf && !isDocx) {
+      setHistoryNotice('Format belum didukung. Gunakan .txt, .md, .csv, .json, .pdf, atau .docx.');
       return;
     }
-    if (file.size > 100 * 1024) {
-      setHistoryNotice('File terlalu besar. Maksimal 100 KB.');
+    const maxBytes = isPlainText ? 100 * 1024 : 5 * 1024 * 1024;
+    if (file.size === 0 || file.size > maxBytes) {
+      setHistoryNotice(isPlainText ? 'File teks kosong atau terlalu besar. Maksimal 100 KB.' : 'Dokumen kosong atau terlalu besar. Maksimal 5 MB.');
       return;
     }
+
     try {
-      const content = await file.text();
+      let content = '';
+      let extraNotice = '';
+      if (isPlainText) {
+        content = await file.text();
+      } else {
+        const buffer = await file.arrayBuffer();
+        const bytes = new Uint8Array(buffer);
+        const hasZipSignature = bytes.length >= 4 && bytes[0] === 0x50 && bytes[1] === 0x4b &&
+          (bytes[2] === 0x03 || bytes[2] === 0x05 || bytes[2] === 0x07);
+        if (isPdf) {
+          const pdfSignature = new TextDecoder().decode(bytes.subarray(0, 5));
+          if (pdfSignature !== '%PDF-') {
+            setHistoryNotice('File tidak dikenali sebagai PDF yang valid.');
+            return;
+          }
+          const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+          pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.mjs';
+          const document = await pdfjs.getDocument({ data: bytes, isEvalSupported: false }).promise;
+          try {
+            const pageLimit = Math.min(document.numPages, 30);
+            const sections: string[] = [];
+            let characterCount = 0;
+            for (let pageNumber = 1; pageNumber <= pageLimit && characterCount < 12000; pageNumber += 1) {
+              const page = await document.getPage(pageNumber);
+              const textContent = await page.getTextContent();
+              const pageText = textContent.items
+                .map((item) => 'str' in item && typeof item.str === 'string' ? item.str : '')
+                .filter(Boolean)
+                .join(' ');
+              if (pageText.trim()) {
+                const excerpt = pageText.slice(0, 12000 - characterCount);
+                sections.push('[Halaman ' + pageNumber + ']\\n' + excerpt);
+                characterCount += excerpt.length;
+              }
+            }
+            content = sections.join('\n\n');
+            if (document.numPages > pageLimit) extraNotice = ' Hanya 30 halaman pertama yang diproses.';
+            if (characterCount >= 12000) extraNotice += ' Teks dibatasi hingga 12.000 karakter.';
+          } finally {
+            await document.destroy();
+          }
+        } else {
+          if (!hasZipSignature) {
+            setHistoryNotice('File tidak dikenali sebagai dokumen DOCX yang valid.');
+            return;
+          }
+          const mammoth = await import('mammoth');
+          const result = await mammoth.extractRawText({ arrayBuffer: buffer });
+          content = result.value.slice(0, 12000);
+          if (result.value.length > 12000) extraNotice = ' Teks dibatasi hingga 12.000 karakter.';
+        }
+      }
+
       if (!content.trim()) {
-        setHistoryNotice('File kosong atau tidak berisi teks.');
+        setHistoryNotice('Dokumen tidak berisi teks yang dapat diekstrak. PDF hasil scan mungkin memerlukan OCR.');
         return;
       }
-      const attachment = '[Dokumen: ' + file.name.slice(0, 120) + ']\n' + content;
+      const attachment = '[Dokumen: ' + file.name.slice(0, 120) + ']\\n' + content;
       setMessage((current) => current ? current + '\n\n' + attachment : attachment);
-      setHistoryNotice('Isi file dibaca secara lokal. Periksa dan sesuaikan pesan hingga maksimal 20.000 karakter sebelum dikirim.');
+      setHistoryNotice('Isi file diekstrak secara lokal di perangkat ini.' + extraNotice + ' Periksa dan sesuaikan pesan hingga maksimal 20.000 karakter sebelum dikirim.');
     } catch {
-      setHistoryNotice('File tidak dapat dibaca oleh browser.');
+      setHistoryNotice('Dokumen tidak dapat dibaca. Pastikan file tidak rusak, terkunci, atau menggunakan format yang tidak didukung.');
     }
   }
 
@@ -1234,9 +1293,9 @@ export default function Home() {
             <div className="composer-wrap">
               <div className="composer">
                 <div className="composer-tools">
-                  <button type="button" className="attach-text" onClick={() => textFileInputRef.current?.click()} disabled={loading}>＋ Lampirkan teks</button>
-                  <input ref={textFileInputRef} type="file" accept=".txt,.md,.csv,.json,text/plain,text/markdown,text/csv,application/json" hidden aria-label="Pilih dokumen teks" onChange={(event) => void loadTextAttachment(event)} />
-                  <small>.txt · .md · .csv · .json · maks. 100 KB · pesan maks. 20.000 karakter</small>
+                  <button type="button" className="attach-text" onClick={() => textFileInputRef.current?.click()} disabled={loading}>＋ Lampirkan dokumen</button>
+                  <input ref={textFileInputRef} type="file" accept=".txt,.md,.csv,.json,.pdf,.docx,text/plain,text/markdown,text/csv,application/json,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden aria-label="Pilih dokumen untuk diekstrak secara lokal" onChange={(event) => void loadTextAttachment(event)} />
+                  <small>.txt/.md/.csv/.json maks. 100 KB · PDF/DOCX maks. 5 MB · PDF maks. 30 halaman · ekstraksi lokal</small>
                 </div>
                 <textarea
                   aria-label="Tulis pesan untuk NOVA AI"

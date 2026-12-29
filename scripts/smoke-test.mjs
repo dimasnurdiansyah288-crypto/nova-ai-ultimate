@@ -6,6 +6,21 @@ if (!guardSource.includes("MAX_BUCKETS = 5000") || !guardSource.includes("OVERFL
 }
 console.log("PASS rate limiter preserves active counters at bucket capacity");
 
+const pageSource = await readFile(new URL("../app/page.tsx", import.meta.url), "utf8");
+if (!pageSource.includes("pdfjs-dist/legacy/build/pdf.mjs") ||
+    !pageSource.includes("mammoth.extractRawText") ||
+    !pageSource.includes("file.size > maxBytes") ||
+    !pageSource.includes("document.numPages, 30")) {
+  throw new Error("Local PDF/DOCX extraction, file-size limits, or PDF page limits are missing.");
+}
+console.log("PASS local PDF and DOCX extraction has size and page limits");
+
+const pdfWorker = await readFile(new URL("../public/pdf.worker.mjs", import.meta.url));
+if (pdfWorker.byteLength < 100_000) {
+  throw new Error("The PDF.js worker was not copied into the public build output.");
+}
+console.log("PASS PDF.js worker is present in the production build");
+
 const base = (process.env.NOVA_BASE_URL || "http://127.0.0.1:3000").replace(/\/$/, "");
 const password = process.env.NOVA_ACCESS_PASSWORD;
 
