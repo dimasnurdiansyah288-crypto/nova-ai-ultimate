@@ -20,7 +20,7 @@ async function check(name, path, options, expectedStatus, verify) {
 if (!password || password.length < 16) throw new Error("CI test password is missing or too short.");
 
 const { body: status } = await request("/api/status");
-if (status.service !== "NOVA AI API Gateway" || !status.features || !status.security) {
+if (status.service !== "NOVA AI API Gateway" || status.freeOnly !== true || !status.features || !status.security) {
   throw new Error("Unexpected status response shape.");
 }
 if (JSON.stringify(status).match(/sk-or-v1-[A-Za-z0-9_-]{12,}|sk-[A-Za-z0-9_-]{12,}/)) {
