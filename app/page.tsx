@@ -141,6 +141,8 @@ export default function Home() {
   const [chatModels, setChatModels] = useState<Array<{id:string;name:string;isFree:boolean;provider:string}>>([]);
   const [chatModel, setChatModel] = useState('openrouter/free');
   const [message, setMessage] = useState('');
+  const [editingUserIndex, setEditingUserIndex] = useState<number | null>(null);
+  const [editingUserText, setEditingUserText] = useState('');
   const [copiedMessageIndex, setCopiedMessageIndex] = useState<number | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [archivedChats, setArchivedChats] = useState<SavedChat[]>([]);
@@ -364,6 +366,33 @@ export default function Home() {
       setAuthenticated(true); setAccessPassword('');
     } catch (error) { setAuthError(error instanceof Error ? error.message : 'Gagal masuk ke NOVA.'); }
     finally { setAuthLoading(false); }
+  }
+
+  function startEditUserMessage(index: number, content: string) {
+    if (loading) return;
+    setEditingUserIndex(index);
+    setEditingUserText(content);
+  }
+
+  function cancelEditUserMessage() {
+    setEditingUserIndex(null);
+    setEditingUserText('');
+  }
+
+  function saveEditedUserMessage(index: number) {
+    const edited = editingUserText.trim();
+    if (!edited) {
+      setHistoryNotice('Pesan tidak boleh kosong.');
+      return;
+    }
+    if (edited.length > 20_000) {
+      setHistoryNotice('Pesan melebihi batas 20.000 karakter.');
+      return;
+    }
+    const contextBeforeEditedMessage = messages.slice(0, index);
+    setEditingUserIndex(null);
+    setEditingUserText('');
+    void sendMessage(edited, contextBeforeEditedMessage);
   }
 
   async function copyChatMessage(content: string, index: number) {
@@ -608,6 +637,8 @@ export default function Home() {
     archiveConversation(messages);
     setMessages([]);
     setMessage('');
+    setEditingUserIndex(null);
+    setEditingUserText('');
     setHistoryQuery('');
   }
 
@@ -619,6 +650,8 @@ export default function Home() {
     setArchivedChats((current) => current.filter((chat) => chat.id !== id));
     setMessages(selected.messages);
     setMessage('');
+    setEditingUserIndex(null);
+    setEditingUserText('');
     setActive('chat');
     setSidebar(false);
   }
@@ -1075,7 +1108,31 @@ export default function Home() {
                       </div>
                       <div className="message-content">
                         <b>{m.role === 'user' ? 'Kamu' : providers[provider].name}</b>
-                        <p>{m.content}</p>
+                        {m.role === 'user' && editingUserIndex === i ? (
+                          <div className="edit-user-message">
+                            <textarea
+                              value={editingUserText}
+                              maxLength={20_000}
+                              rows={4}
+                              aria-label="Edit isi pesan"
+                              onChange={(event) => setEditingUserText(event.target.value)}
+                              onKeyDown={(event) => {
+                                if (event.key === 'Escape') cancelEditUserMessage();
+                                if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) saveEditedUserMessage(i);
+                              }}
+                            />
+                            <small>Jawaban setelah pesan ini akan diganti saat kamu mengirim ulang.</small>
+                            <div className="message-actions">
+                              <button className="copy-message" onClick={cancelEditUserMessage}>Batal</button>
+                              <button className="regenerate" onClick={() => saveEditedUserMessage(i)}>Kirim ulang</button>
+                            </div>
+                          </div>
+                        ) : (
+                          <p>{m.content}</p>
+                        )}
+                        {m.role === 'user' && !loading && editingUserIndex === null && (
+                          <button className="edit-message" onClick={() => startEditUserMessage(i, m.content)}>✎ Edit & kirim ulang</button>
+                        )}
                         {m.role === 'assistant' && !loading && (
                           <div className="message-actions">
                             <button className="copy-message" onClick={() => void copyChatMessage(m.content, i)}>
@@ -1511,6 +1568,11 @@ export default function Home() {
         .export-actions .export-chat { margin-top: 0; }
         .send.stop { background: #4a2c27; color: #ffd2c2; border: 1px solid #a65d4c; }
         .message-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 8px; }
+        .edit-user-message { margin-top: 8px; }
+        .edit-user-message textarea { width: 100%; min-height: 84px; padding: 10px; border: 1px solid #8f6655; border-radius: 8px; color: #f4eee8; background: #201c19; font: inherit; font-size: 13px; line-height: 1.5; resize: vertical; }
+        .edit-user-message small { display: block; margin-top: 5px; color: #a99b90; font-size: 10px; }
+        .edit-message { margin-top: 7px; padding: 5px 8px; border: 1px solid #494039; border-radius: 6px; color: #bdb0a6; background: transparent; font-size: 11px; }
+        .edit-message:hover { color: #f4c0a3; background: #29221e; }
         .copy-message { padding: 5px 8px; border: 1px solid #494039; border-radius: 6px; color: #bdb0a6; background: transparent; font-size: 11px; }
         .copy-message:hover { color: #f4c0a3; background: #29221e; }
         .regenerate { margin-top: 8px; padding: 5px 8px; border: 1px solid #494039; border-radius: 6px; color: #e9b494; background: transparent; font-size: 11px; }
