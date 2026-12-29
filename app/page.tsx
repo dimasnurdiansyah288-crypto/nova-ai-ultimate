@@ -185,6 +185,7 @@ export default function Home() {
   const [chatModels, setChatModels] = useState<Array<{id:string;name:string;isFree:boolean;provider:string}>>([]);
   const [chatModel, setChatModel] = useState('openrouter/free');
   const [message, setMessage] = useState('');
+  const textFileInputRef = useRef<HTMLInputElement | null>(null);
   const [editingUserIndex, setEditingUserIndex] = useState<number | null>(null);
   const [editingUserText, setEditingUserText] = useState('');
   const [copiedMessageIndex, setCopiedMessageIndex] = useState<number | null>(null);
@@ -412,6 +413,32 @@ export default function Home() {
     finally { setAuthLoading(false); }
   }
 
+  async function loadTextAttachment(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!/\.(txt|md|csv|json)$/i.test(file.name)) {
+      setHistoryNotice('Format belum didukung. Gunakan file .txt, .md, .csv, atau .json.');
+      return;
+    }
+    if (file.size > 100 * 1024) {
+      setHistoryNotice('File terlalu besar. Maksimal 100 KB.');
+      return;
+    }
+    try {
+      const content = await file.text();
+      if (!content.trim()) {
+        setHistoryNotice('File kosong atau tidak berisi teks.');
+        return;
+      }
+      const attachment = '[Dokumen: ' + file.name.slice(0, 120) + ']\n' + content;
+      setMessage((current) => current ? current + '\n\n' + attachment : attachment);
+      setHistoryNotice('Isi file dibaca secara lokal. Periksa dan sesuaikan pesan hingga maksimal 20.000 karakter sebelum dikirim.');
+    } catch {
+      setHistoryNotice('File tidak dapat dibaca oleh browser.');
+    }
+  }
+
   function startEditUserMessage(index: number, content: string) {
     if (loading) return;
     setEditingUserIndex(index);
@@ -452,6 +479,10 @@ export default function Home() {
   async function sendMessage(contentOverride?: string, baseMessages?: Message[]) {
     const content = (contentOverride ?? message).trim();
     if (!content || loading) return;
+    if (content.length > 20_000) {
+      setHistoryNotice('Pesan melebihi batas 20.000 karakter. Hapus sebagian teks sebelum mengirim.');
+      return;
+    }
     const userMessage: Message = { role: 'user', content };
     const next = [...(baseMessages ?? messages), userMessage].slice(-200);
     const requestMessages = next.slice(-60);
@@ -1202,6 +1233,11 @@ export default function Home() {
 
             <div className="composer-wrap">
               <div className="composer">
+                <div className="composer-tools">
+                  <button type="button" className="attach-text" onClick={() => textFileInputRef.current?.click()} disabled={loading}>＋ Lampirkan teks</button>
+                  <input ref={textFileInputRef} type="file" accept=".txt,.md,.csv,.json,text/plain,text/markdown,text/csv,application/json" hidden aria-label="Pilih dokumen teks" onChange={(event) => void loadTextAttachment(event)} />
+                  <small>.txt · .md · .csv · .json · maks. 100 KB · pesan maks. 20.000 karakter</small>
+                </div>
                 <textarea
                   aria-label="Tulis pesan untuk NOVA AI"
                   value={message}
@@ -1220,7 +1256,7 @@ export default function Home() {
                   {loading ? (
                     <button className="send stop" aria-label="Hentikan respons" title="Hentikan respons" onClick={stopGeneration}>■</button>
                   ) : (
-                    <button className="send" aria-label="Kirim pesan" onClick={() => void sendMessage()} disabled={!message.trim()}>↑</button>
+                    <button className="send" aria-label="Kirim pesan" onClick={() => void sendMessage()} disabled={!message.trim() || message.length > 20_000}>↑</button>
                   )}
                 </div>
               </div>
@@ -1727,6 +1763,10 @@ export default function Home() {
           margin: 0 auto;
           padding-bottom: 15px;
         }
+        .composer-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 7px; }
+        .attach-text { padding: 5px 8px; border: 1px solid #51443a; border-radius: 7px; color: #cdb9aa; background: #211d1a; font-size: 10px; }
+        .attach-text:hover { color: #f0c2a5; border-color: #8b624e; }
+        .composer-tools small { color: #82776f; font-size: 9px; }
         .composer {
           background: #1d1d1d;
           border: 1px solid #3b332e;

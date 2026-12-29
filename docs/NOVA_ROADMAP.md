@@ -99,7 +99,7 @@ Free-only mode means only explicitly zero-priced models and no-charge public/bro
 
 ## Documents and knowledge
 
-61. PDF upload and chat — **Planned**.
+61. Document upload and chat — **Partial**: local .txt, .md, .csv, and .json text attachments up to 100 KB are inserted into the chat draft; PDF/DOCX parsing remains planned.
 62. DOCX reading and drafting — **Planned**.
 63. Spreadsheet analysis — **Planned**.
 64. Presentation generation — **Planned**.
