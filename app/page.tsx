@@ -63,6 +63,8 @@ export default function Home() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [archivedChats, setArchivedChats] = useState<SavedChat[]>([]);
   const [historyQuery, setHistoryQuery] = useState('');
+  const [editingChatId, setEditingChatId] = useState<string | null>(null);
+  const [editingChatTitle, setEditingChatTitle] = useState('');
   const [historyReady, setHistoryReady] = useState(false);
   const [storageWarning, setStorageWarning] = useState('');
   const [historyNotice, setHistoryNotice] = useState('');
@@ -394,6 +396,29 @@ export default function Home() {
     setSidebar(false);
   }
 
+  function startRenameArchivedChat(chat: SavedChat) {
+    if (loading) return;
+    setEditingChatId(chat.id);
+    setEditingChatTitle(chat.title);
+  }
+
+  function saveRenameArchivedChat(id: string) {
+    const title = editingChatTitle.replace(/\s+/g, ' ').trim().slice(0, 80);
+    if (!title) {
+      setHistoryNotice('Judul percakapan tidak boleh kosong.');
+      return;
+    }
+    setArchivedChats((current) => current.map((chat) => chat.id === id ? { ...chat, title } : chat));
+    setEditingChatId(null);
+    setEditingChatTitle('');
+    setHistoryNotice('Judul percakapan berhasil diperbarui.');
+  }
+
+  function cancelRenameArchivedChat() {
+    setEditingChatId(null);
+    setEditingChatTitle('');
+  }
+
   function deleteArchivedChat(id: string) {
     if (loading) return;
     setArchivedChats((current) => current.filter((chat) => chat.id !== id));
@@ -580,10 +605,32 @@ export default function Home() {
             <div className="history-items">
               {archivedChats.filter((chat) => chat.title.toLowerCase().includes(historyQuery.toLowerCase())).map((chat) => (
                 <div className="history-row" key={chat.id}>
-                  <button className="history-open" onClick={() => openArchivedChat(chat.id)} disabled={loading} title={chat.title}>
-                    {chat.title}
-                  </button>
-                  <button className="history-delete" onClick={() => deleteArchivedChat(chat.id)} disabled={loading} aria-label={'Hapus percakapan ' + chat.title} title="Hapus percakapan">×</button>
+                  {editingChatId === chat.id ? (
+                    <div className="history-rename">
+                      <input
+                        className="history-rename-input"
+                        value={editingChatTitle}
+                        maxLength={80}
+                        autoFocus
+                        aria-label="Judul percakapan baru"
+                        onChange={(event) => setEditingChatTitle(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key === 'Enter') saveRenameArchivedChat(chat.id);
+                          if (event.key === 'Escape') cancelRenameArchivedChat();
+                        }}
+                      />
+                      <button className="history-action" onClick={() => saveRenameArchivedChat(chat.id)} aria-label="Simpan judul" title="Simpan">✓</button>
+                      <button className="history-action" onClick={cancelRenameArchivedChat} aria-label="Batalkan perubahan judul" title="Batal">×</button>
+                    </div>
+                  ) : (
+                    <>
+                      <button className="history-open" onClick={() => openArchivedChat(chat.id)} disabled={loading} title={chat.title}>
+                        {chat.title}
+                      </button>
+                      <button className="history-action" onClick={() => startRenameArchivedChat(chat)} disabled={loading} aria-label={'Ubah nama ' + chat.title} title="Ubah nama">✎</button>
+                      <button className="history-delete" onClick={() => deleteArchivedChat(chat.id)} disabled={loading} aria-label={'Hapus percakapan ' + chat.title} title="Hapus percakapan">×</button>
+                    </>
+                  )}
                 </div>
               ))}
               {archivedChats.every((chat) => !chat.title.toLowerCase().includes(historyQuery.toLowerCase())) && (
@@ -988,6 +1035,10 @@ export default function Home() {
         .history-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
         .history-open { flex: 1; min-width: 0; overflow: hidden; padding: 9px 8px; border: 0; border-radius: 7px; color: #bdb5af; background: transparent; text-align: left; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
         .history-open:hover { color: #f4c0a3; background: #29221e; }
+        .history-rename { display: flex; align-items: center; gap: 4px; width: 100%; min-width: 0; }
+        .history-rename-input { flex: 1; min-width: 0; width: 0; padding: 7px 6px; border: 1px solid #8f6655; border-radius: 6px; color: #f5f0eb; background: #201c19; font-size: 11px; }
+        .history-action { flex: 0 0 28px; width: 28px; height: 28px; border: 0; border-radius: 6px; color: #b99b86; background: transparent; font-size: 14px; }
+        .history-action:hover { color: #f4c0a3; background: #29221e; }
         .history-delete { flex: 0 0 28px; width: 28px; height: 28px; border: 0; border-radius: 6px; color: #8d8179; background: transparent; font-size: 17px; }
         .history-delete:hover { color: #ffaaa0; background: #342321; }
         .history-empty, .history-limit { margin: 7px 4px; color: #817a75; font-size: 10px; line-height: 1.5; }
