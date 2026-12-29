@@ -52,7 +52,7 @@ Free-only mode means only explicitly zero-priced models and no-charge public/bro
 23. Rename, pin, and delete chats — **Existing**: archived conversations can be renamed, pinned to the top, and deleted.
 24. Chat folders/workspaces — **Planned**.
 25. User-controlled memory settings — **Planned**.
-26. Conversation import/export — **Planned**.
+26. Conversation import/export — **Partial**: local JSON backup and restore are implemented; cross-device/cloud transfer remains blocked by the no-database free-only constraint.
 27. Prompt templates/library — **Existing**: 10 built-in templates plus up to 20 user-created templates stored locally, with search, delete, JSON export, and validated JSON import.
 28. Custom system instructions/personas — **Planned**.
 29. Multi-turn context trimming — **Partial**.
