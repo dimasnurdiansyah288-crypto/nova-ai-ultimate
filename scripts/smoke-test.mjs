@@ -95,7 +95,7 @@ await check("chat rejects empty messages", "/api/chat", post({ messages: [] }), 
 await check("chat refuses paid fallback when free router is unavailable", "/api/chat", post({ provider: "auto", model: "", messages: [{ role: "user", content: "test" }] }), 503);
 await check("image uses only public Pollinations URL", "/api/image", {
   ...post({ prompt: "NOVA CI test image", engine: "auto" }),
-  headers: { "Content-Type": "application/json", ...authHeaders, "X-Forwarded-For": "203.0.113.44" }
+  headers: { "Content-Type": "application/json", ...authHeaders }
 }, 200, (body) => {
   if (body.engine !== "pollinations" || !Array.isArray(body.images) || !body.images[0] ||
       !body.images[0].startsWith("https://image.pollinations.ai/")) {
@@ -122,7 +122,7 @@ await check("video status rejects invalid job ID", "/api/video?requestId=x", { h
 await check("voice status rejects invalid job ID", "/api/voice?requestId=x", { headers: authHeaders }, 400);
 
 await check("image rate limit request two", "/api/image", post({ prompt: "" }), 400);
-await check("image rate limit request three", "/api/image", post({ prompt: "" }), 400);
+await check("image rate limit blocks shared unknown-client bucket", "/api/image", post({ prompt: "" }), 429);
 await check("image rate limit blocks excess requests", "/api/image", post({ prompt: "" }), 429);
 
 await check("logout clears session", "/api/auth/logout", { method: "POST", headers: authHeaders }, 200, (body) => {

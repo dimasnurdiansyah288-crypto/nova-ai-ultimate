@@ -5,7 +5,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "NOVA AI - Ultimate AI Workspace",
   description:
-    "One workspace for Claude, GPT, Gemini and more.",
+    "Ruang kerja AI dengan akses model gratis yang tersedia, pembuatan gambar publik, dan tanpa fallback berbayar.",
 };
 
 export default function RootLayout({
