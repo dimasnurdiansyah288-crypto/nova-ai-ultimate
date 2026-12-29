@@ -431,12 +431,12 @@ export default function Home() {
         setHistoryNotice('File kosong atau tidak berisi teks.');
         return;
       }
-      const attachment = '[Dokumen: ' + file.name.slice(0, 120) + ']\\n' + content;
+      const attachment = '[Dokumen: ' + file.name.slice(0, 120) + ']\n' + content;
       if (message.length + attachment.length + 2 > 20_000) {
         setHistoryNotice('Isi file dan pesan melebihi batas 20.000 karakter. Hapus sebagian teks lalu coba lagi.');
         return;
       }
-      setMessage(message ? message + '\\n\\n' + attachment : attachment);
+      setMessage(message ? message + '\n\n' + attachment : attachment);
       setHistoryNotice('Isi file dibaca secara lokal. Periksa pesan, lalu kirim jika sudah siap.');
     } catch {
       setHistoryNotice('File tidak dapat dibaca oleh browser.');
