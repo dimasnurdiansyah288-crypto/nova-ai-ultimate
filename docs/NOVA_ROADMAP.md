@@ -66,7 +66,7 @@ Free-only mode means only explicitly zero-priced models and no-charge public/bro
 ## Video Studio
 
 41. Text-to-video workspace — **UI retained; generation blocked until a verifiably free engine is available.**
-42. Queue/status polling — **Existing**.
+42. Video queue/status polling — **Blocked**: cloud job creation and status checks return 503 until a verified zero-cost provider is available.
 43. Live video model catalog — **Existing**.
 44. Image-to-video — **Planned**.
 45. Video editing and trimming — **Planned**.

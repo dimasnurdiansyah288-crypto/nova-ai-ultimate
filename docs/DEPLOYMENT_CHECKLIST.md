@@ -5,22 +5,33 @@
 1. Open the Vercel project connected to this GitHub repository.
 2. Go to **Settings → Environment Variables**.
 3. Add `NOVA_ACCESS_PASSWORD`.
-4. Use a unique passphrase with at least 16 characters. Do not use the OpenRouter API key as this password.
-5. Select **Production** (and Preview/Development if those environments will be used).
+4. Use a unique passphrase with at least 16 characters. Do not reuse an API key as the password.
+5. Select **Production** (and Preview/Development only if those environments will be used).
 6. Save the variable.
-7. When the Vercel deployment quota is available, redeploy the latest `main` commit.
-8. Open the NOVA URL. The sign-in screen should appear.
-9. Enter the password configured in step 3.
-10. Confirm `/api/status` reports authentication enabled and test Chat, Image, Video, Voice, and Transcription.
+7. Optionally add `OPENROUTER_API_KEY` if you want to use OpenRouter Free Router chat. Keep it server-side.
+8. When Vercel deployment capacity is available, deploy the latest `main` commit.
+9. Open the NOVA URL and confirm the sign-in screen appears.
+10. Sign in using the password configured in step 3.
+11. Open `/api/status` and inspect the status:
+    - `setup_required`: `NOVA_ACCESS_PASSWORD` is missing or too short.
+    - `degraded`: authentication is configured, but `OPENROUTER_API_KEY` is missing.
+    - `operational`: authentication and the OpenRouter key are configured. Public Pollinations availability is still not guaranteed.
+12. Test Chat and Image. Video, Voice, Transcription, Embeddings, and Reranking should remain disabled until a verified free provider is integrated.
 
-## Provider keys
+## Strict free-only configuration
 
-Keep provider keys in Vercel Environment Variables only. `OPENROUTER_API_KEY` is needed for OpenRouter chat/model features. Other provider keys are optional and enable their corresponding adapters.
+Only these environment variables are used:
+
+- `NOVA_ACCESS_PASSWORD`: required to unlock NOVA.
+- `OPENROUTER_API_KEY`: optional key for OpenRouter Free Router; the API forces the `openrouter/free` model.
+
+Do not add or activate paid-provider keys, paid fallbacks, or billing for the current configuration. NOVA's API rejects paid or unverified-cost chat/image providers. Video, cloud voice, transcription, embeddings, and reranking return a disabled response rather than contacting a paid service.
 
 ## Important limits
 
-- NOVA Auto chat uses OpenRouter's free router only. Free-model availability and quotas are controlled by OpenRouter and can change.
-- Image Auto uses the public Pollinations fallback; this is not a service-level availability guarantee.
-- Selecting a provider/model manually may incur charges. NOVA asks for explicit cost acknowledgement before image, video, and voice generation.
-- The built-in in-memory rate limiter is best-effort per serverless instance. Add a shared Redis/Upstash limiter before high-traffic public launch.
-- A passing GitHub CI run does not confirm that Vercel has deployed the commit.
+- OpenRouter Free Router availability, model selection, quotas, and speed are controlled by OpenRouter and the underlying providers.
+- Image generation uses Pollinations' public service without an API key. Availability, speed, and image quality are not guaranteed.
+- A catalog entry with zero listed input/output pricing does not guarantee quota or account access.
+- The built-in in-memory rate limiter is best-effort per serverless instance, not a distributed abuse-prevention system.
+- A passing GitHub CI run does not confirm that Vercel deployed the commit.
+- Never send passwords, API keys, OTPs, or recovery codes in chat.
