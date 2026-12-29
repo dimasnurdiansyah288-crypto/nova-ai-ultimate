@@ -35,7 +35,7 @@ Free-only mode means only explicitly zero-priced models and no-charge public/bro
 17. Stop generation — **Planned**.
 18. Streaming responses — **Planned**.
 19. Markdown/code rendering and copy actions — **Partial**.
-20. Conversation export — **Planned**.
+20. Conversation export — **Partial**: export the active conversation as Markdown; multi-conversation export/import remains planned.
 
 ## Memory and conversation management
 

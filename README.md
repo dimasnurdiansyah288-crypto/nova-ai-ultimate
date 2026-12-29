@@ -9,6 +9,7 @@ NOVA AI is a mobile-friendly AI workspace that connects to external model servic
 - Image generation through the public Pollinations image service.
 - Server-side authentication, request validation, origin checks, and best-effort per-instance rate limiting.
 - Browser-local chat history.
+- Local Markdown export for the active conversation.
 - API routes and UI placeholders for video, voice, transcription, embeddings, and reranking; cloud generation for these features is currently disabled.
 
 A model shown as free in a catalog is not a guarantee of account eligibility, available quota, uptime, or response speed.
