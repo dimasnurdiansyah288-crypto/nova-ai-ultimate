@@ -9,7 +9,8 @@ NOVA AI is a mobile-friendly AI workspace that connects to external model servic
 - Image generation through the public Pollinations image service, with a local history of up to 20 prompts and image links.
 - Server-side authentication, request validation, origin checks, best-effort per-instance rate limiting, and baseline browser security headers.
 - Browser-local chat history, searchable reusable prompt templates, and one-tap copying of assistant responses and edit-and-resend for user messages.
-- Local Markdown export for the active conversation.\n- Local text extraction from PDF (up to 5 MB and 30 pages) and DOCX (up to 5 MB), alongside TXT/Markdown/CSV/JSON attachments. PDF and DOCX content is extracted in the browser and is not uploaded as a document to NOVA; only the text the user submits is sent to the selected AI provider.
+- Local Markdown export for the active conversation.
+- Local text extraction from PDF (up to 5 MB and 30 pages) and DOCX (up to 5 MB), alongside TXT/Markdown/CSV/JSON attachments. PDF and DOCX content is extracted in the browser and is not uploaded as a document to NOVA; only the text the user submits is sent to the selected AI provider.
 - API routes and UI placeholders for video, voice, transcription, embeddings, and reranking; cloud generation for these features is currently disabled.
 
 A model shown as free in a catalog is not a guarantee of account eligibility, available quota, uptime, or response speed.

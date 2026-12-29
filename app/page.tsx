@@ -468,7 +468,7 @@ export default function Home() {
                 characterCount += excerpt.length;
               }
             }
-            content = sections.join('\\n\\n');
+            content = sections.join('\n\n');
             if (document.numPages > pageLimit) extraNotice = ' Hanya 30 halaman pertama yang diproses.';
             if (characterCount >= 12000) extraNotice += ' Teks dibatasi hingga 12.000 karakter.';
           } finally {
@@ -491,7 +491,7 @@ export default function Home() {
         return;
       }
       const attachment = '[Dokumen: ' + file.name.slice(0, 120) + ']\\n' + content;
-      setMessage((current) => current ? current + '\\n\\n' + attachment : attachment);
+      setMessage((current) => current ? current + '\n\n' + attachment : attachment);
       setHistoryNotice('Isi file diekstrak secara lokal di perangkat ini.' + extraNotice + ' Periksa dan sesuaikan pesan hingga maksimal 20.000 karakter sebelum dikirim.');
     } catch {
       setHistoryNotice('Dokumen tidak dapat dibaca. Pastikan file tidak rusak, terkunci, atau menggunakan format yang tidak didukung.');
