@@ -1103,13 +1103,13 @@ export default function Home() {
             {showPromptForm && (
               <div className="prompt-form">
                 <label>Judul template</label>
-                <input value={customPromptTitle} onChange={(event) => setCustomPromptTitle(event.target.value)} maxLength={60} placeholder="Contoh: Rencana bisnis" />
+                <input value={customPromptTitle} onChange={(event) => setCustomPromptTitle(event.target.value)} maxLength={60} aria-label="Judul template" placeholder="Contoh: Rencana bisnis" />
                 <label>Kategori</label>
-                <input value={customPromptCategory} onChange={(event) => setCustomPromptCategory(event.target.value)} maxLength={30} placeholder="Kustom" />
+                <input value={customPromptCategory} onChange={(event) => setCustomPromptCategory(event.target.value)} maxLength={30} aria-label="Kategori template" placeholder="Kustom" />
                 <label>Deskripsi singkat</label>
-                <input value={customPromptDescription} onChange={(event) => setCustomPromptDescription(event.target.value)} maxLength={120} placeholder="Untuk apa template ini?" />
+                <input value={customPromptDescription} onChange={(event) => setCustomPromptDescription(event.target.value)} maxLength={120} aria-label="Deskripsi template" placeholder="Untuk apa template ini?" />
                 <label>Isi prompt</label>
-                <textarea value={customPromptBody} onChange={(event) => setCustomPromptBody(event.target.value)} maxLength={5000} rows={5} placeholder="Tulis instruksi AI yang ingin disimpan..." />
+                <textarea value={customPromptBody} onChange={(event) => setCustomPromptBody(event.target.value)} maxLength={5000} rows={5} aria-label="Isi prompt template" placeholder="Tulis instruksi AI yang ingin disimpan..." />
                 <button onClick={saveCustomPrompt}>Simpan template di perangkat</button>
               </div>
             )}
