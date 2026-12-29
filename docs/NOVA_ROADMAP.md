@@ -19,7 +19,7 @@ Free-only mode means only explicitly zero-priced models and no-charge public/bro
 1. API health endpoint — **Existing**: `/api/status`.
 1b. Android install metadata — **Partial**: manifest, standalone display mode, dark theme, and SVG icon are present; offline support is intentionally disabled.
 1a. Browser security response headers and disabled framework fingerprint — **Implemented** in PR #15; CSP is intentionally not set until inline-script requirements are addressed.
-1c. Pin Next.js 15.5.31 and React/React DOM 19.3.1 for December 2026 security fixes — **In PR #24 CI review**.
+1c. Pin Next.js 15.5.31 and React/React DOM 19.3.1 for December 2026 security fixes — **Existing**; exact installed versions are asserted in CI.
 2. Server-side provider secret handling — **Existing**: keys are read in API routes.
 3. Automated build verification — **Existing**: GitHub Actions build job.
 4. API smoke tests — **Existing**: health, auth gates, protected endpoint checks, and cross-site origin rejection without spending provider credits.
@@ -37,11 +37,11 @@ Free-only mode means only explicitly zero-priced models and no-charge public/bro
 13. NOVA Auto provider fallback — **Existing**: only OpenRouter Free Router; paid fallback is blocked.
 14. Selectable OpenRouter chat model — **Existing**.
 15. Model comparison side-by-side — **Planned**.
-16. AI response regenerate — **Partial**: regenerate the latest user prompt with preceding context.
-17. Stop generation — **Partial**: abort the browser request and propagate its signal to the provider fetch; partial token streaming is not available.
-18. Streaming responses — **Partial**: OpenRouter SSE is proxied to the browser, tokens render progressively, local history persistence is debounced, and cancellation propagates to the provider.
-19. Markdown/code rendering and copy actions — **Partial**: safe CommonMark/GFM rendering and one-tap copying are implemented; syntax highlighting remains planned; code blocks can be copied with one tap.
-20. Conversation export — **Partial**: export the active conversation as Markdown; multi-conversation export/import remains planned.
+16. AI response regenerate — **Existing**: regenerate the latest user prompt with preceding context.
+17. Stop generation — **Existing**: abort the browser request, propagate its signal upstream, and retain any partial streamed text.
+18. Streaming responses — **Partial**: OpenRouter SSE is proxied and rendered progressively with debounced local persistence; live provider delivery/cancellation still needs verification on an authenticated production session.
+19. Markdown/code rendering and copy actions — **Partial**: safe CommonMark/GFM rendering, message copy, and fenced-code copy are implemented; syntax highlighting remains planned.
+20. Conversation export — **Existing**: export the active conversation as Markdown/JSON, back up the active chat plus archived chats, and restore validated JSON backups locally.
 
 ## Memory and conversation management
 
@@ -52,7 +52,7 @@ Free-only mode means only explicitly zero-priced models and no-charge public/bro
 23. Rename, pin, and delete chats — **Existing**: archived conversations can be renamed, pinned to the top, and deleted.
 24. Chat folders/workspaces — **Planned**.
 25. User-controlled memory settings — **Planned**.
-26. Conversation import/export — **Planned**.
+26. Conversation import/export — **Partial**: local JSON backup and restore are implemented; cross-device/cloud transfer remains blocked by the no-database free-only constraint.
 27. Prompt templates/library — **Existing**: 10 built-in templates plus up to 20 user-created templates stored locally, with search, delete, JSON export, and validated JSON import.
 28. Custom system instructions/personas — **Planned**.
 29. Multi-turn context trimming — **Partial**.
@@ -69,7 +69,7 @@ Free-only mode means only explicitly zero-priced models and no-charge public/bro
 37. Inpainting and object removal — **Planned**.
 38. Outpainting and canvas expansion — **Planned**.
 39. Background removal/replacement — **Planned**.
-40. Gallery, download, and generation history — **Partial**.
+40. Gallery, download, and generation history — **Partial**: up to 20 prompt/URL records are stored locally and can be reopened; durable image-file storage and guaranteed downloads remain planned.
 
 ## Video Studio
 
