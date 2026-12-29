@@ -34,7 +34,7 @@ NOVA is in strict free-only mode. Chat requests are restricted server-side to `o
 
 ## Run locally
 
-Requirements: Node.js 22 or newer.
+Requirements: Node.js 22.x (pinned to match CI and avoid automatic major-version upgrades).
 
 1. Install dependencies: `npm install`.
 2. Copy `.env.example` to `.env.local`.
