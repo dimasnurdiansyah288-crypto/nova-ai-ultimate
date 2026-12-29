@@ -14,6 +14,7 @@ Free-only mode means only explicitly zero-priced models and no-charge public/bro
 ## Foundation — reliability, safety, and mobile UX
 
 - [x] Global keyboard focus indicators, reduced-motion support, and forced-colors focus styles.
+- [x] Pin the Node.js runtime to 22.x in package metadata and `.nvmrc` to match CI.
 
 1. API health endpoint — **Existing**: `/api/status`.
 2. Server-side provider secret handling — **Existing**: keys are read in API routes.
