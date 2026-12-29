@@ -8,6 +8,24 @@ type Message = {
   content: string;
 };
 
+type CustomPromptTemplate = {
+  id: string;
+  category: string;
+  title: string;
+  description: string;
+  prompt: string;
+};
+
+function isCustomPromptTemplate(item: unknown): item is CustomPromptTemplate {
+  if (!item || typeof item !== 'object') return false;
+  const value = item as Partial<CustomPromptTemplate>;
+  return typeof value.id === 'string' &&
+    typeof value.category === 'string' && value.category.length <= 30 &&
+    typeof value.title === 'string' && value.title.length > 0 && value.title.length <= 60 &&
+    typeof value.description === 'string' && value.description.length <= 120 &&
+    typeof value.prompt === 'string' && value.prompt.length > 0 && value.prompt.length <= 5000;
+}
+
 type ImageHistoryItem = {
   id: string;
   url: string;
@@ -109,6 +127,15 @@ export default function Home() {
   const [authLoading, setAuthLoading] = useState(false);
   const [active, setActive] = useState('chat');
   const [promptSearch, setPromptSearch] = useState('');
+  const [customPrompts, setCustomPrompts] = useState<CustomPromptTemplate[]>([]);
+  const [customPromptsReady, setCustomPromptsReady] = useState(false);
+  const [showPromptForm, setShowPromptForm] = useState(false);
+  const [customPromptTitle, setCustomPromptTitle] = useState('');
+  const [customPromptCategory, setCustomPromptCategory] = useState('Kustom');
+  const [customPromptDescription, setCustomPromptDescription] = useState('');
+  const [customPromptBody, setCustomPromptBody] = useState('');
+  const [promptNotice, setPromptNotice] = useState('');
+
   const [provider, setProvider] = useState<Provider>('auto');
   const [chatModels, setChatModels] = useState<Array<{id:string;name:string;isFree:boolean;provider:string}>>([]);
   const [chatModel, setChatModel] = useState('openrouter/free');
@@ -226,6 +253,29 @@ export default function Home() {
       window.removeEventListener('pagehide', persistHistory);
     };
   }, [messages, archivedChats, historyReady]);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('nova-custom-prompts');
+      if (saved) {
+        const parsed: unknown = JSON.parse(saved);
+        if (Array.isArray(parsed)) setCustomPrompts(parsed.filter(isCustomPromptTemplate).slice(0, 20));
+      }
+    } catch {
+      // Custom templates are optional; malformed local data must not block the workspace.
+    } finally {
+      setCustomPromptsReady(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!customPromptsReady) return;
+    try {
+      localStorage.setItem('nova-custom-prompts', JSON.stringify(customPrompts.slice(0, 20)));
+    } catch {
+      setPromptNotice('Penyimpanan template penuh atau tidak tersedia. Hapus template lama lalu coba lagi.');
+    }
+  }, [customPrompts, customPromptsReady]);
 
   useEffect(() => {
     try {
@@ -570,6 +620,40 @@ export default function Home() {
     setMessage('');
     setActive('chat');
     setSidebar(false);
+  }
+
+  function saveCustomPrompt() {
+    const title = customPromptTitle.trim().slice(0, 60);
+    const category = customPromptCategory.trim().slice(0, 30) || 'Kustom';
+    const description = customPromptDescription.trim().slice(0, 120);
+    const prompt = customPromptBody.trim().slice(0, 5000);
+    if (!title || !prompt) {
+      setPromptNotice('Judul dan isi template wajib diisi.');
+      return;
+    }
+    if (customPrompts.length >= 20) {
+      setPromptNotice('Maksimal 20 template kustom. Hapus template lama sebelum menambah yang baru.');
+      return;
+    }
+    const template: CustomPromptTemplate = {
+      id: 'custom-' + Date.now(),
+      category,
+      title,
+      description,
+      prompt,
+    };
+    setCustomPrompts((current) => [template, ...current].slice(0, 20));
+    setCustomPromptTitle('');
+    setCustomPromptCategory('Kustom');
+    setCustomPromptDescription('');
+    setCustomPromptBody('');
+    setShowPromptForm(false);
+    setPromptNotice('Template tersimpan di perangkat ini.');
+  }
+
+  function deleteCustomPrompt(id: string) {
+    setCustomPrompts((current) => current.filter((item) => item.id !== id));
+    setPromptNotice('Template kustom dihapus dari perangkat ini.');
   }
 
   function startRenameArchivedChat(chat: SavedChat) {
@@ -1011,7 +1095,25 @@ export default function Home() {
           <div className="prompt-library">
             <div className="eyebrow">NOVA WORKFLOW TOOLS</div>
             <h1>Prompt <span>Library</span></h1>
-            <p>Pilih template, sesuaikan bagian dalam tanda kurung, lalu gunakan langsung di AI Chat.</p>
+            <p>Pilih template bawaan atau simpan template buatan sendiri. Template kustom hanya disimpan di perangkat ini.</p>
+            <div className="prompt-library-toolbar">
+              <button onClick={() => setShowPromptForm((current) => !current)}>{showPromptForm ? 'Tutup form' : '＋ Buat template sendiri'}</button>
+              <span>{customPrompts.length}/20 template kustom</span>
+            </div>
+            {showPromptForm && (
+              <div className="prompt-form">
+                <label>Judul template</label>
+                <input value={customPromptTitle} onChange={(event) => setCustomPromptTitle(event.target.value)} maxLength={60} placeholder="Contoh: Rencana bisnis" />
+                <label>Kategori</label>
+                <input value={customPromptCategory} onChange={(event) => setCustomPromptCategory(event.target.value)} maxLength={30} placeholder="Kustom" />
+                <label>Deskripsi singkat</label>
+                <input value={customPromptDescription} onChange={(event) => setCustomPromptDescription(event.target.value)} maxLength={120} placeholder="Untuk apa template ini?" />
+                <label>Isi prompt</label>
+                <textarea value={customPromptBody} onChange={(event) => setCustomPromptBody(event.target.value)} maxLength={5000} rows={5} placeholder="Tulis instruksi AI yang ingin disimpan..." />
+                <button onClick={saveCustomPrompt}>Simpan template di perangkat</button>
+              </div>
+            )}
+            {promptNotice && <p className="prompt-notice" role="status">{promptNotice}</p>}
             <input
               className="prompt-search"
               type="search"
@@ -1021,16 +1123,17 @@ export default function Home() {
               aria-label="Cari template prompt"
             />
             <div className="prompt-grid">
-              {promptTemplates.filter((item) => (item.title + ' ' + item.category + ' ' + item.description).toLowerCase().includes(promptSearch.trim().toLowerCase())).map((item) => (
-                <article className="prompt-card" key={item.title}>
-                  <span className="prompt-category">{item.category}</span>
+              {[...promptTemplates.map((item) => ({ ...item, isCustom: false, id: item.title })), ...customPrompts.map((item) => ({ ...item, isCustom: true }))].filter((item) => (item.title + ' ' + item.category + ' ' + item.description).toLowerCase().includes(promptSearch.trim().toLowerCase())).map((item) => (
+                <article className="prompt-card" key={item.id}>
+                  <span className="prompt-category">{item.isCustom ? 'Kustom · ' : ''}{item.category}</span>
                   <h2>{item.title}</h2>
                   <p>{item.description}</p>
                   <button onClick={() => { setMessage(item.prompt); setActive('chat'); setSidebar(false); }}>Gunakan template <span>→</span></button>
+                  {item.isCustom && <button className="prompt-delete" onClick={() => deleteCustomPrompt(item.id)}>Hapus template</button>}
                 </article>
               ))}
             </div>
-            {promptTemplates.every((item) => !(item.title + ' ' + item.category + ' ' + item.description).toLowerCase().includes(promptSearch.trim().toLowerCase())) && (
+            {[...promptTemplates, ...customPrompts].every((item) => !(item.title + ' ' + item.category + ' ' + item.description).toLowerCase().includes(promptSearch.trim().toLowerCase())) && (
               <p className="prompt-empty">Tidak ada template yang cocok.</p>
             )}
           </div>
@@ -1556,6 +1659,17 @@ export default function Home() {
         .prompt-card p { flex: 1; margin: 0 0 16px; color: #a79b92; font-size: 12px; line-height: 1.55; }
         .prompt-card button { display: flex; justify-content: space-between; align-items: center; padding: 9px 11px; border: 1px solid #775846; border-radius: 8px; color: #f1c0a4; background: #34271f; font-size: 12px; }
         .prompt-card button:hover { background: #493326; }
+        .prompt-library-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin: 16px 0; }
+        .prompt-library-toolbar button, .prompt-form > button { padding: 10px 13px; border: 1px solid #8b624e; border-radius: 8px; color: #f2c2a7; background: #34271f; font-size: 12px; }
+        .prompt-library-toolbar span { color: #8e837a; font-size: 11px; }
+        .prompt-form { display: grid; gap: 8px; width: 100%; max-width: 620px; margin: 12px 0 20px; padding: 16px; border: 1px solid #494039; border-radius: 12px; background: #201c19; }
+        .prompt-form label { color: #c9b9ad; font-size: 11px; }
+        .prompt-form input, .prompt-form textarea { width: 100%; padding: 10px 11px; border: 1px solid #494039; border-radius: 8px; color: #f4eee8; background: #171513; font-size: 12px; }
+        .prompt-form textarea { resize: vertical; line-height: 1.5; }
+        .prompt-form > button { justify-self: start; margin-top: 5px; }
+        .prompt-notice { color: #e6b79d; font-size: 11px; }
+        .prompt-card .prompt-delete { margin-top: 7px; border-color: #63413a; color: #d9a59c; background: transparent; }
+
         .prompt-empty { padding: 20px 0; color: #a79b92; }
         .image-history { margin-top: 28px; padding-top: 22px; border-top: 1px solid #39312c; }
         .image-history-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
