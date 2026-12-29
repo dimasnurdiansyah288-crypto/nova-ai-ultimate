@@ -63,13 +63,13 @@ Only these server-side variables are used in the current free-only configuration
 
 Do not add paid-provider keys or enable provider billing for the current free-only configuration. Never put secrets in browser code, public repository files, screenshots, or chat messages. Set `NOVA_ACCESS_PASSWORD` in Vercel Project Settings → Environment Variables for Production, Preview, and Development as needed. Do not send the password in chat or commit it.
 
-Protected generation endpoints require a signed, HttpOnly, SameSite=Lax session cookie. Login uses one shared password, not individual user accounts. Basic origin checks, request-size limits, and best-effort in-memory rate limits are enabled. The in-memory limiter is per serverless instance, not distributed; configure a shared rate limiter before a high-traffic public launch.
+Protected generation endpoints require a signed, HttpOnly, SameSite=Lax session cookie. Login uses one shared password, not individual user accounts. Basic origin checks, actual streamed-body size limits (even when Content-Length is absent), and best-effort in-memory rate limits are enabled. The in-memory limiter is per serverless instance, not distributed; configure a shared rate limiter before a high-traffic public launch.
 
 ## Verification
 
 - Production build: `npm run build`.
 - API smoke tests against a running NOVA server: `npm run test:smoke`.
-- The smoke suite currently covers 38 checks, including authentication and cookie/cache headers, malformed chat JSON rejection, paid-provider rejection, Pollinations image response shape, request limits (including attempts to bypass login throttling with spoofed `X-Forwarded-For` headers), and logout. It does not call paid generation endpoints or spend provider credits.
+- The smoke suite currently covers 39 checks, including authentication and cookie/cache headers, malformed chat JSON rejection, paid-provider rejection, Pollinations image response shape, request limits for both declared and chunked bodies (including attempts to bypass login throttling with spoofed `X-Forwarded-For` headers), and logout. It does not call paid generation endpoints or spend provider credits.
 
 GitHub Actions runs the production build and smoke tests on pushes and pull requests to `main`. `/api/status` includes Vercel deployment metadata (environment and commit SHA when Vercel provides them) and uses `Cache-Control: no-store`; this helps distinguish the deployed revision from the GitHub branch head.
 
