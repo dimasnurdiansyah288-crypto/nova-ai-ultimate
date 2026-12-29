@@ -462,7 +462,7 @@ export default function Home() {
           if (!safeMessages.length || safeMessages.some((item) => item.content.length > 20_000)) continue;
           importedChats.push({
             id: candidate.id.slice(0, 100),
-            title: candidate.title.replace(/\\s+/g, ' ').trim().slice(0, 80) || 'Percakapan impor',
+            title: candidate.title.replace(/\s+/g, ' ').trim().slice(0, 80) || 'Percakapan impor',
             messages: safeMessages,
             updatedAt: Number.isFinite(candidate.updatedAt) ? candidate.updatedAt : Date.now(),
           });
@@ -479,7 +479,7 @@ export default function Home() {
         const exportedAt = typeof backup.exportedAt === 'string' ? backup.exportedAt.slice(0, 40) : String(Date.now());
         importedChats.unshift({
           id: 'imported-' + exportedAt,
-          title: firstPrompt.replace(/\\s+/g, ' ').trim().slice(0, 80) || 'Percakapan impor',
+          title: firstPrompt.replace(/\s+/g, ' ').trim().slice(0, 80) || 'Percakapan impor',
           messages: activeMessages,
           updatedAt: Date.now(),
         });
