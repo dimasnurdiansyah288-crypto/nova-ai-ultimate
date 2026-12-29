@@ -228,7 +228,7 @@ export default function Home() {
 
       setMessages([
         ...next,
-        { role: 'assistant', content: data.text || 'Tidak ada jawaban.' },
+        { role: 'assistant', content: data.text || 'Tidak ada jawaban.' } as Message,
       ].slice(-200));
     } catch (error) {
       setMessages([
@@ -238,7 +238,7 @@ export default function Home() {
           content:
             'Terjadi kesalahan: ' +
             (error instanceof Error ? error.message : 'Silakan coba lagi.'),
-        },
+        } as Message,
       ].slice(-200));
     } finally {
       setLoading(false);
