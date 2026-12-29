@@ -4,7 +4,7 @@ import { authConfigured } from "../_lib/auth";
 export async function GET() {
   return NextResponse.json({
     service: "NOVA AI API Gateway",
-    status: authConfigured() ? "operational" : "setup_required",
+    status: !authConfigured() ? "setup_required" : process.env.OPENROUTER_API_KEY ? "operational" : "degraded",
     freeOnly: true,
     features: {
       chat: { endpoint: "/api/chat", provider: "OpenRouter Free Router", configured: Boolean(process.env.OPENROUTER_API_KEY), modelCatalog: "/api/models?modality=text" },
