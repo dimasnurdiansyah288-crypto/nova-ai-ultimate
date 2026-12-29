@@ -65,6 +65,15 @@ const post = (body = {}) => ({
 });
 await check("chat rejects empty messages", "/api/chat", post({ messages: [] }), 400);
 await check("chat refuses paid fallback when free router is unavailable", "/api/chat", post({ provider: "auto", model: "", messages: [{ role: "user", content: "test" }] }), 503);
+await check("image uses only public Pollinations URL", "/api/image", {
+  ...post({ prompt: "NOVA CI test image", engine: "auto" }),
+  headers: { "Content-Type": "application/json", ...authHeaders, "X-Forwarded-For": "203.0.113.44" }
+}, 200, (body) => {
+  if (body.engine !== "pollinations" || !Array.isArray(body.images) || !body.images[0] ||
+      !body.images[0].startsWith("https://image.pollinations.ai/")) {
+    throw new Error("Image API did not return the expected free Pollinations URL.");
+  }
+});
 await check("image rejects empty prompt", "/api/image", post({ prompt: "" }), 400);
 await check("chat blocks paid provider", "/api/chat", post({ provider: "google", messages: [{ role: "user", content: "test" }] }), 403);
 await check("chat blocks non-free OpenRouter model", "/api/chat", post({ provider: "openrouter", model: "openai/gpt-4.1", messages: [{ role: "user", content: "test" }] }), 403);
