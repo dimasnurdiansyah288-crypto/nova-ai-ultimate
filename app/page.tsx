@@ -113,6 +113,7 @@ export default function Home() {
   const [chatModels, setChatModels] = useState<Array<{id:string;name:string;isFree:boolean;provider:string}>>([]);
   const [chatModel, setChatModel] = useState('openrouter/free');
   const [message, setMessage] = useState('');
+  const [copiedMessageIndex, setCopiedMessageIndex] = useState<number | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [archivedChats, setArchivedChats] = useState<SavedChat[]>([]);
   const [historyQuery, setHistoryQuery] = useState('');
@@ -312,6 +313,16 @@ export default function Home() {
       setAuthenticated(true); setAccessPassword('');
     } catch (error) { setAuthError(error instanceof Error ? error.message : 'Gagal masuk ke NOVA.'); }
     finally { setAuthLoading(false); }
+  }
+
+  async function copyChatMessage(content: string, index: number) {
+    try {
+      await navigator.clipboard.writeText(content);
+      setCopiedMessageIndex(index);
+      window.setTimeout(() => setCopiedMessageIndex((current) => current === index ? null : current), 1800);
+    } catch {
+      setHistoryNotice('Clipboard tidak tersedia. Pilih dan salin teks pesan secara manual.');
+    }
   }
 
   async function sendMessage(contentOverride?: string, baseMessages?: Message[]) {
@@ -936,8 +947,15 @@ export default function Home() {
                       <div className="message-content">
                         <b>{m.role === 'user' ? 'Kamu' : providers[provider].name}</b>
                         <p>{m.content}</p>
-                        {m.role === 'assistant' && i === messages.length - 1 && !loading && (
-                          <button className="regenerate" onClick={regenerateLastResponse}>↻ Buat ulang jawaban</button>
+                        {m.role === 'assistant' && !loading && (
+                          <div className="message-actions">
+                            <button className="copy-message" onClick={() => void copyChatMessage(m.content, i)}>
+                              {copiedMessageIndex === i ? '✓ Tersalin' : 'Salin'}
+                            </button>
+                            {i === messages.length - 1 && (
+                              <button className="regenerate" onClick={regenerateLastResponse}>↻ Buat ulang jawaban</button>
+                            )}
+                          </div>
                         )}
                       </div>
                     </div>
@@ -1341,6 +1359,9 @@ export default function Home() {
         .export-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 8px; }
         .export-actions .export-chat { margin-top: 0; }
         .send.stop { background: #4a2c27; color: #ffd2c2; border: 1px solid #a65d4c; }
+        .message-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; margin-top: 8px; }
+        .copy-message { padding: 5px 8px; border: 1px solid #494039; border-radius: 6px; color: #bdb0a6; background: transparent; font-size: 11px; }
+        .copy-message:hover { color: #f4c0a3; background: #29221e; }
         .regenerate { margin-top: 8px; padding: 5px 8px; border: 1px solid #494039; border-radius: 6px; color: #e9b494; background: transparent; font-size: 11px; }
         .regenerate:hover { background: #29221e; }
         .export-chat { display: inline-flex; align-items: center; gap: 7px; margin: 8px 0; padding: 9px 12px; border: 1px solid #494039; border-radius: 8px; color: #e9b494; background: #1b1918; font-size: 12px; font-weight: 600; }
