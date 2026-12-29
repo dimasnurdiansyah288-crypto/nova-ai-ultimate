@@ -499,7 +499,7 @@ export default function Home() {
             />
             <div className="image-options">
               <label>Mesin AI
-                <select value={imageEngine} onChange={(e) => { setImageEngine(e.target.value); setImageCostConfirmed(false); }} disabled={imageLoading}>
+                <select value={imageEngine} onChange={(e) => setImageEngine(e.target.value)} disabled={imageLoading}>
                   <option value="auto">Auto · Pollinations (tanpa fallback berbayar)</option>
                   <option value="pollinations">Pollinations · layanan publik gratis</option>
                 </select>
