@@ -8,23 +8,11 @@ type Message = {
   content: string;
 };
 
-type Provider = 'auto' | 'anthropic' | 'openai' | 'google' | 'openrouter';
+type Provider = 'auto' | 'openrouter';
 
 const providers: Record<Provider, { name: string; model: string }> = {
-  auto: { name: 'NOVA Auto', model: '' },
-  anthropic: {
-    name: 'Claude AI',
-    model: 'claude-sonnet-4-20250514',
-  },
-  openai: {
-    name: 'ChatGPT',
-    model: 'gpt-4.1',
-  },
-  google: {
-    name: 'Gemini',
-    model: 'gemini-3.5-flash-lite',
-  },
-  openrouter: { name: 'OpenRouter', model: 'openrouter/free' },
+  auto: { name: 'NOVA Auto · Free Router', model: '' },
+  openrouter: { name: 'OpenRouter Free Router', model: 'openrouter/free' },
 };
 
 const menu = [
@@ -47,9 +35,6 @@ export default function Home() {
   const [provider, setProvider] = useState<Provider>('auto');
   const [chatModels, setChatModels] = useState<Array<{id:string;name:string;isFree:boolean;provider:string}>>([]);
   const [chatModel, setChatModel] = useState('openrouter/free');
-  const [chatCostConfirmed, setChatCostConfirmed] = useState(false);
-  const selectedChatModelIsFree = chatModel === 'openrouter/free' || chatModels.find((model) => model.id === chatModel)?.isFree === true;
-  const chatNeedsCostConfirmation = provider !== 'auto' && (provider !== 'openrouter' || !selectedChatModelIsFree);
   const [message, setMessage] = useState('');
   const [messages, setMessages] = useState<Message[]>([]);
   const [loading, setLoading] = useState(false);
@@ -187,7 +172,7 @@ export default function Home() {
   }
 
   async function sendMessage() {
-    if (!message.trim() || loading || (chatNeedsCostConfirmation && !chatCostConfirmed)) return;
+    if (!message.trim() || loading) return;
 
     const userMessage: Message = {
       role: 'user',
@@ -397,14 +382,14 @@ export default function Home() {
             <select
               className="provider"
               value={provider}
-              onChange={(e) => { setProvider(e.target.value as Provider); setChatCostConfirmed(false); }}
+              onChange={(e) => setProvider(e.target.value as Provider)}
             >
               <option value="auto">NOVA Auto · OpenRouter Free Router</option>
               <option value="openrouter">OpenRouter Free Router</option>
             </select>
           )}
           {active === 'chat' && provider === 'openrouter' && (
-            <select className="provider" value={chatModel} onChange={(e) => { setChatModel(e.target.value); setChatCostConfirmed(false); }} aria-label="Pilih model AI">
+            <select className="provider" value={chatModel} onChange={(e) => setChatModel(e.target.value)} aria-label="Pilih model AI">
               {chatModels.length === 0 && <option value="openrouter/free">OpenRouter Free Router</option>}
               {chatModels.filter((model) => model.isFree && model.id === 'openrouter/free').map((model) => <option key={model.id} value={model.id}>{model.name} · FREE</option>)}
             </select>
@@ -470,13 +455,12 @@ export default function Home() {
                   placeholder="Tanyakan apa saja kepada NOVA AI..."
                   rows={2}
                 />
-                {chatNeedsCostConfirmation && <label className="cost-confirm"><input type="checkbox" checked={chatCostConfirmed} onChange={(e) => setChatCostConfirmed(e.target.checked)} /> Saya memahami model chat yang dipilih mungkin mengenakan biaya atau memakai kuota berbayar.</label>}
                 <div className="composer-bottom">
                   <span>↵ Enter untuk mengirim · Shift + Enter untuk baris baru</span>
                   <button
                     className="send"
                     onClick={sendMessage}
-                    disabled={loading || !message.trim() || (chatNeedsCostConfirmation && !chatCostConfirmed)}
+                    disabled={loading || !message.trim()}
                   >
                     {loading ? '...' : '↑'}
                   </button>
