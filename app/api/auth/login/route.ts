@@ -11,6 +11,9 @@ export async function POST(req: NextRequest) {
   }
   try {
     const body = await req.json();
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json({ error: "Permintaan masuk tidak valid." }, { status: 400 });
+    }
     const supplied = typeof body.password === "string" ? body.password : "";
     const expected = process.env.NOVA_ACCESS_PASSWORD || "";
     const a = Buffer.from(supplied);
@@ -21,6 +24,8 @@ export async function POST(req: NextRequest) {
     const token = createSessionToken();
     if (!token) return NextResponse.json({ error: "Konfigurasi kata sandi NOVA tidak valid." }, { status: 503 });
     const response = NextResponse.json({ authenticated: true });
+    response.headers.set("Cache-Control", "no-store, max-age=0");
+    response.headers.set("Pragma", "no-cache");
     setSessionCookie(response, token);
     return response;
   } catch {

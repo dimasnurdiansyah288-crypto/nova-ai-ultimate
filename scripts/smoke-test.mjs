@@ -36,8 +36,9 @@ if (typeof status.deployment.platform !== "string" || typeof status.deployment.e
 console.log("PASS status endpoint and deployment metadata");
 
 await check("model catalog rejects unknown category", "/api/models?modality=not-a-real-category", undefined, 400);
-await check("auth session is configured but unauthenticated", "/api/auth/session", undefined, 200, (body) => {
+await check("auth session is configured but unauthenticated", "/api/auth/session", undefined, 200, (body, response) => {
   if (body.configured !== true || body.authenticated !== false) throw new Error("Unexpected initial auth state.");
+  if (!response.headers.get("cache-control")?.includes("no-store")) throw new Error("Session response must not be cached.");
 });
 await check("protected chat rejects anonymous access", "/api/chat", {
   method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages: [] })
@@ -53,8 +54,14 @@ await check("login rejects cross-site origin", "/api/auth/login", {
 
 const login = await check("login accepts configured password", "/api/auth/login", {
   method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password })
-}, 200, (body) => {
+}, 200, (body, response) => {
   if (body.authenticated !== true) throw new Error("Login did not authenticate.");
+  const cacheControl = response.headers.get("cache-control") || "";
+  if (!cacheControl.includes("no-store")) throw new Error("Login response must not be cached.");
+  const cookieHeader = (response.headers.get("set-cookie") || "").toLowerCase();
+  if (!cookieHeader.includes("httponly") || !cookieHeader.includes("samesite=lax")) {
+    throw new Error("Session cookie must be HttpOnly and SameSite=Lax.");
+  }
 });
 const setCookie = login.response.headers.get("set-cookie") || "";
 const cookie = setCookie.split(";")[0];
@@ -92,6 +99,9 @@ const post = (body = {}) => ({
   body: JSON.stringify(body)
 });
 await check("chat rejects empty messages", "/api/chat", post({ messages: [] }), 400);
+await check("chat rejects malformed JSON", "/api/chat", {
+  method: "POST", headers: { "Content-Type": "application/json", ...authHeaders }, body: "{invalid-json"
+}, 400);
 await check("chat refuses paid fallback when free router is unavailable", "/api/chat", post({ provider: "auto", model: "", messages: [{ role: "user", content: "test" }] }), 503);
 await check("image uses only public Pollinations URL", "/api/image", {
   ...post({ prompt: "NOVA CI test image", engine: "auto" }),
@@ -125,8 +135,9 @@ await check("image rate limit request two", "/api/image", post({ prompt: "" }), 
 await check("image rate limit blocks shared unknown-client bucket", "/api/image", post({ prompt: "" }), 429);
 await check("image rate limit blocks excess requests", "/api/image", post({ prompt: "" }), 429);
 
-await check("logout clears session", "/api/auth/logout", { method: "POST", headers: authHeaders }, 200, (body) => {
+await check("logout clears session without caching", "/api/auth/logout", { method: "POST", headers: authHeaders }, 200, (body, response) => {
   if (body.authenticated !== false) throw new Error("Logout did not clear session state.");
+  if (!response.headers.get("cache-control")?.includes("no-store")) throw new Error("Logout response must not be cached.");
 });
 
 console.log("NOVA authenticated API smoke tests passed.");

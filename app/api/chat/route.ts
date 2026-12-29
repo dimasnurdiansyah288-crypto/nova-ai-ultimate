@@ -25,7 +25,10 @@ export async function POST(req: NextRequest) {
   if (blocked) return blocked;
 
   try {
-    const body = await req.json();
+    const body = await req.json().catch(() => null);
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json({ error: "Body JSON tidak valid." }, { status: 400 });
+    }
     if (!Array.isArray(body.messages) || body.messages.length === 0) {
       return NextResponse.json({ error: "Pesan tidak boleh kosong." }, { status: 400 });
     }
