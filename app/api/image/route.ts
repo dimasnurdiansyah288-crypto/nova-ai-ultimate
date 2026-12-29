@@ -32,6 +32,20 @@ const MOOD_PROMPTS: Record<string, string> = {
 const RATIOS = new Set(["1:1", "9:16", "16:9", "4:3", "3:4", "3:2"]);
 type Engine = "auto" | "pollinations";
 
+function buildPrompt(prompt: string, style: string, mood: string) {
+  return [
+    "Create exactly one image. The user's description is the source of truth.",
+    "Follow the requested subject, number of people or objects, actions, appearance, clothing, setting, and composition as literally as possible.",
+    "Do not substitute the subject or add unrelated objects, people, text, logos, or scenery.",
+    "USER'S IMAGE DESCRIPTION:",
+    prompt,
+    "VISUAL STYLE (rendering treatment only; do not change the described content):",
+    STYLE_PROMPTS[style] || STYLE_PROMPTS.realistic,
+    "LIGHTING / MOOD (lighting treatment only):",
+    MOOD_PROMPTS[mood] || MOOD_PROMPTS.cinematic
+  ].join("\n\n");
+}
+
 async function generatePollinations(prompt: string, ratio: string) {
   const dimensions: Record<string, [number, number]> = {
     "1:1": [1024, 1024], "9:16": [576, 1024], "3:4": [768, 1024],
@@ -78,7 +92,7 @@ export async function POST(req: NextRequest) {
     const failures: string[] = [];
     for (const engine of order) {
       try {
-        const result = await GENERATORS[engine](finalPrompt, ratio);
+        const result = await generatePollinations(finalPrompt, ratio);
         return NextResponse.json({
           images: [result.url], model: result.model, engine, ratio, style,
           note: requested === "auto" ? "Mode Auto memakai Pollinations sebagai opsi publik tanpa API key; ketersediaan dan batas layanan pihak ketiga dapat berubah." : `Dihasilkan melalui NOVA Image API menggunakan ${result.model}. Ketersediaan dan batas layanan publik dapat berubah.`
