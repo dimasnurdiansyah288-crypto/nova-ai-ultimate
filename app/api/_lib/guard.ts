@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 
 // Best-effort per-instance limiter. Vercel serverless instances do not share memory;
 // use a shared Redis/Upstash store before opening NOVA to a large public audience.
+const MAX_BUCKETS = 5000;
+const OVERFLOW_BUCKET = "__nova_rate_limit_overflow__";
 const buckets = new Map<string, { count: number; resetAt: number }>();
 
 export function guardRequest(
@@ -15,27 +17,37 @@ export function guardRequest(
   if (origin) {
     try {
       if (new URL(origin).host !== req.nextUrl.host) {
-        return NextResponse.json({ error: "Permintaan lintas situs ditolak." }, { status: 403 });
+        return NextResponse.json({ error: "Permintaan lintas situs ditolak." }, { status: 403, headers: { "Cache-Control": "no-store" } });
       }
     } catch {
-      return NextResponse.json({ error: "Origin permintaan tidak valid." }, { status: 403 });
+      return NextResponse.json({ error: "Origin permintaan tidak valid." }, { status: 403, headers: { "Cache-Control": "no-store" } });
     }
   }
 
   const length = Number(req.headers.get("content-length") || 0);
   if (Number.isFinite(length) && length > maxBytes) {
-    return NextResponse.json({ error: "Ukuran permintaan terlalu besar." }, { status: 413 });
+    return NextResponse.json({ error: "Ukuran permintaan terlalu besar." }, { status: 413, headers: { "Cache-Control": "no-store" } });
   }
 
   // Only trust the platform-injected Vercel header. X-Forwarded-For can be
   // supplied or extended by clients and must not be used as an authentication
   // or rate-limit identity. Unknown clients share a conservative instance bucket.
   const ip = req.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  const key = scope + ":" + ip;
+  const requestedKey = scope + ":" + ip;
+  let key = requestedKey;
   const now = Date.now();
-  if (buckets.size > 5000) {
-    for (const [bucketKey, bucket] of buckets) if (bucket.resetAt <= now) buckets.delete(bucketKey);
-    if (buckets.size > 5000) buckets.clear();
+
+  // Keep memory bounded without clearing active counters. Clearing the whole
+  // map at capacity would reset every client's limit and create an easy bypass.
+  if (!buckets.has(key) && buckets.size >= MAX_BUCKETS - 1) {
+    for (const [bucketKey, bucket] of buckets) {
+      if (bucket.resetAt <= now) buckets.delete(bucketKey);
+    }
+    if (!buckets.has(key) && buckets.size >= MAX_BUCKETS - 1) {
+      // Once the per-instance table is full, unknown identities share one
+      // conservative bucket rather than evicting active limits or growing memory.
+      key = OVERFLOW_BUCKET;
+    }
   }
   const current = buckets.get(key);
   if (!current || current.resetAt <= now) {
@@ -46,7 +58,7 @@ export function guardRequest(
   if (current.count > limit) {
     return NextResponse.json(
       { error: "Terlalu banyak permintaan. Tunggu sebentar lalu coba lagi." },
-      { status: 429, headers: { "Retry-After": String(Math.max(1, Math.ceil((current.resetAt - now) / 1000))) } }
+      { status: 429, headers: { "Cache-Control": "no-store", "Retry-After": String(Math.max(1, Math.ceil((current.resetAt - now) / 1000))) } }
     );
   }
   return null;
