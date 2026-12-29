@@ -33,7 +33,7 @@ jobs:
       - name: Verify patched framework versions
         run: |
           npm ls next react react-dom --depth=0
-          node -e 'const fs = require("node:fs"); const expected = { next: "15.5.31", react: "19.3.1", "react-dom": "19.3.1" }; for (const [name, version] of Object.entries(expected)) { const actual = JSON.parse(fs.readFileSync("node_modules/" + name + "/package.json", "utf8")).version; if (actual !== version) throw new Error(name + " expected " + version + " but installed " + actual); }'
+          node -e 'const fs = require("node:fs"); const expected = { next: "15.5.31", react: "19.3.1", "react-dom": "19.3.1", "react-markdown": "10.1.0", "remark-gfm": "4.0.1" }; for (const [name, version] of Object.entries(expected)) { const actual = JSON.parse(fs.readFileSync("node_modules/" + name + "/package.json", "utf8")).version; if (actual !== version) throw new Error(name + " expected " + version + " but installed " + actual); }'
       - name: Build application
         run: npm run build
       - name: Start production server

@@ -2,6 +2,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 
 type Message = {
   role: 'user' | 'assistant';
@@ -117,6 +119,23 @@ const promptTemplates = [
   { category: 'Karier', title: 'Latihan wawancara', description: 'Simulasikan wawancara dan beri umpan balik jawaban.', prompt: 'Jadilah pewawancara untuk posisi [posisi]. Ajukan satu pertanyaan setiap kali, tunggu jawaban saya, lalu beri umpan balik yang jujur dan contoh jawaban yang lebih kuat.' },
   { category: 'Konten', title: 'Kalender konten 7 hari', description: 'Rencanakan ide konten dengan variasi format.', prompt: 'Buat kalender konten 7 hari tentang [topik] untuk [platform] dengan target [audiens]. Sertakan hook, ide visual, caption, ajakan bertindak, dan variasi format.' },
 ];
+
+function MarkdownMessage({ content }: { content: string }) {
+  return (
+    <div className="markdown-content">
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        components={{
+          a: ({ node, ...props }) => <a {...props} target="_blank" rel="noopener noreferrer" />,
+          img: ({ alt }) => <span className="markdown-image-block">[Gambar eksternal disembunyikan untuk privasi{alt ? ': ' + alt : ''}]</span>,
+          pre: ({ children }) => <pre className="markdown-pre">{children}</pre>,
+        }}
+      >
+        {content}
+      </ReactMarkdown>
+    </div>
+  );
+}
 
 export default function Home() {
   const [authChecked, setAuthChecked] = useState(false);
@@ -1128,7 +1147,7 @@ export default function Home() {
                             </div>
                           </div>
                         ) : (
-                          <p>{m.content}</p>
+                          <MarkdownMessage content={m.content} />
                         )}
                         {m.role === 'user' && !loading && editingUserIndex === null && (
                           <button className="edit-message" onClick={() => startEditUserMessage(i, m.content)}>✎ Edit & kirim ulang</button>

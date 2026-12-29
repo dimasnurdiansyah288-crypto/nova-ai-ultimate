@@ -4,7 +4,7 @@ NOVA AI is a mobile-friendly AI workspace that connects to external model servic
 
 ## Current repository capabilities
 
-- AI chat through OpenRouter Free Router only, with token-by-token streaming and request cancellation.
+- AI chat through OpenRouter Free Router only, with token-by-token streaming, request cancellation, and safe CommonMark/GFM rendering (raw HTML and external images are not rendered).
 - A live OpenRouter model directory filtered to models with zero input and output prices.
 - Image generation through the public Pollinations image service, with a local history of up to 20 prompts and image links.
 - Server-side authentication, request validation, origin checks, best-effort per-instance rate limiting, and baseline browser security headers.
@@ -20,6 +20,11 @@ Custom prompt templates are stored in the browser's local storage on the current
 
 - Includes a web app manifest, standalone display mode, dark theme color, and an original SVG app icon for supported install flows.
 - Offline caching is intentionally not enabled; private chat content and authentication responses are not cached by a service worker.
+
+## Markdown rendering
+
+- Assistant and user messages render CommonMark and GitHub Flavored Markdown (tables, task lists, strikethrough, and autolinks).
+- Raw HTML is not enabled; external Markdown images are suppressed for privacy. Links open in a new tab with safe rel attributes.
 
 ## Accessibility
 
