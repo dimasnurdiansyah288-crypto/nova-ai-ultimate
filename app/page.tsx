@@ -336,7 +336,7 @@ export default function Home() {
         '---',
         ''
       ])
-    ].join('\\n');
+    ].join('\n');
     const blob = new Blob([transcript], { type: 'text/markdown;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
