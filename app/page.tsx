@@ -8,6 +8,29 @@ type Message = {
   content: string;
 };
 
+type ImageHistoryItem = {
+  id: string;
+  url: string;
+  prompt: string;
+  createdAt: number;
+  ratio: string;
+  style: string;
+};
+
+function isImageHistoryItem(item: unknown): item is ImageHistoryItem {
+  if (!item || typeof item !== 'object') return false;
+  const value = item as Partial<ImageHistoryItem>;
+  return typeof value.id === 'string' &&
+    typeof value.url === 'string' &&
+    value.url.startsWith('https://image.pollinations.ai/') &&
+    typeof value.prompt === 'string' &&
+    value.prompt.length <= 5000 &&
+    typeof value.createdAt === 'number' &&
+    Number.isFinite(value.createdAt) &&
+    typeof value.ratio === 'string' &&
+    typeof value.style === 'string';
+}
+
 type SavedChat = {
   id: string;
   title: string;
@@ -104,6 +127,8 @@ export default function Home() {
   const [sidebar, setSidebar] = useState(false);
   const [imagePrompt, setImagePrompt] = useState('');
   const [imageUrls, setImageUrls] = useState<string[]>([]);
+  const [imageHistory, setImageHistory] = useState<ImageHistoryItem[]>([]);
+  const [imageHistoryReady, setImageHistoryReady] = useState(false);
   const [imageRatio, setImageRatio] = useState('1:1');
   const [imageStyle, setImageStyle] = useState('realistic');
   const [imageMood, setImageMood] = useState('cinematic');
@@ -200,6 +225,29 @@ export default function Home() {
       window.removeEventListener('pagehide', persistHistory);
     };
   }, [messages, archivedChats, historyReady]);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem('nova-image-history');
+      if (saved) {
+        const parsed: unknown = JSON.parse(saved);
+        if (Array.isArray(parsed)) setImageHistory(parsed.filter(isImageHistoryItem).slice(0, 20));
+      }
+    } catch {
+      // Image history is optional; a malformed or unavailable local store must not block NOVA.
+    } finally {
+      setImageHistoryReady(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!imageHistoryReady) return;
+    try {
+      localStorage.setItem('nova-image-history', JSON.stringify(imageHistory.slice(0, 20)));
+    } catch {
+      // The current generated image remains visible even if history storage is full.
+    }
+  }, [imageHistory, imageHistoryReady]);
 
   useEffect(() => {
     fetch('/api/models?modality=video').then((res) => res.json()).then((data) => { const models = Array.isArray(data.models) ? data.models : []; setVideoModels(models); if (models.length) setVideoModel(models[0].id); }).catch(() => setVideoModels([]));
@@ -455,7 +503,23 @@ export default function Home() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || 'NOVA Image API gagal membuat gambar.');
       if (!Array.isArray(data.images) || !data.images[0]) throw new Error('Mesin AI tidak mengembalikan gambar.');
-      setImageUrls(data.images);
+      const validUrls = data.images.filter((url: unknown) =>
+        typeof url === 'string' && url.startsWith('https://image.pollinations.ai/')
+      ).slice(0, 4);
+      if (!validUrls.length) throw new Error('URL gambar dari layanan publik tidak valid.');
+      setImageUrls(validUrls);
+      const createdAt = Date.now();
+      setImageHistory((current) => [
+        ...validUrls.map((url: string, index: number) => ({
+          id: createdAt + '-' + index,
+          url,
+          prompt: imagePrompt.trim().slice(0, 5000),
+          createdAt,
+          ratio: imageRatio,
+          style: imageStyle,
+        })),
+        ...current,
+      ].slice(0, 20));
       setImageModelInfo(data.note || 'Gambar berhasil dibuat melalui NOVA Image API.');
     } catch (error) {
       setImageError(error instanceof Error ? error.message : 'Gagal membuat gambar. Silakan coba lagi.');
@@ -1018,6 +1082,31 @@ export default function Home() {
             {imageModelInfo && <p className="image-status">{imageModelInfo}</p>}
             {imageError && <p className="image-error">{imageError}</p>}
             {imageUrls.length > 0 && <div className="image-gallery">{imageUrls.map((url, index) => <div className="image-result" key={url}><img src={url} alt={`Hasil gambar AI ${index + 1}`} onError={() => setImageError("Gambar tidak dapat dimuat dari layanan Pollinations. Coba lagi beberapa saat; NOVA tidak akan beralih ke provider berbayar.")} /><a href={url} target="_blank" rel="noreferrer">Buka gambar {index + 1} ukuran penuh</a></div>)}</div>}
+            {imageHistory.length > 0 && (
+              <section className="image-history">
+                <div className="image-history-heading">
+                  <h2>Riwayat gambar</h2>
+                  <button onClick={() => setImageHistory([])}>Hapus riwayat</button>
+                </div>
+                <div className="image-history-grid">
+                  {imageHistory.map((item) => (
+                    <button className="image-history-item" key={item.id} onClick={() => {
+                      setImagePrompt(item.prompt);
+                      setImageUrls([item.url]);
+                      setImageRatio(item.ratio);
+                      setImageStyle(item.style);
+                      setImageError('');
+                      setImageModelInfo('Riwayat lokal · gambar tetap disimpan oleh layanan publik Pollinations.');
+                    }}>
+                      <img src={item.url} alt={'Riwayat gambar: ' + item.prompt.slice(0, 100)} loading="lazy" />
+                      <span>{item.prompt}</span>
+                      <small>{new Date(item.createdAt).toLocaleString()}</small>
+                    </button>
+                  ))}
+                </div>
+                <p className="image-note">Riwayat menyimpan prompt dan tautan di perangkat ini, bukan file gambar. Tautan dapat tidak tersedia lagi jika layanan publik menghapus gambar.</p>
+              </section>
+            )}
             <p className="image-note">Mode gratis saat ini hanya menggunakan Pollinations. Layanan publik dapat mengalami antrean, batas penggunaan, atau gangguan.</p>
             <p className="image-note">Privasi: prompt gambar dikirim ke layanan publik Pollinations untuk diproses. Jangan masukkan data pribadi, kata sandi, atau informasi rahasia.</p>
           </div>
@@ -1447,6 +1536,16 @@ export default function Home() {
         .prompt-card button { display: flex; justify-content: space-between; align-items: center; padding: 9px 11px; border: 1px solid #775846; border-radius: 8px; color: #f1c0a4; background: #34271f; font-size: 12px; }
         .prompt-card button:hover { background: #493326; }
         .prompt-empty { padding: 20px 0; color: #a79b92; }
+        .image-history { margin-top: 28px; padding-top: 22px; border-top: 1px solid #39312c; }
+        .image-history-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+        .image-history-heading h2 { margin: 0; color: #eee3db; font-size: 17px; }
+        .image-history-heading button { padding: 7px 10px; border: 1px solid #57443a; border-radius: 7px; color: #e6b79d; background: transparent; font-size: 11px; }
+        .image-history-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+        .image-history-item { display: flex; flex-direction: column; min-width: 0; gap: 7px; padding: 8px; border: 1px solid #3c342f; border-radius: 10px; color: #c9beb6; background: #211d1a; text-align: left; }
+        .image-history-item:hover { border-color: #8f6655; background: #29221e; }
+        .image-history-item img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 6px; background: #171513; }
+        .image-history-item span { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font-size: 11px; line-height: 1.4; }
+        .image-history-item small { color: #887d75; font-size: 9px; }
         .image-studio { width: calc(100% - 40px); max-width: 760px; margin: auto; padding: 55px 0; }
         .media-studio { width: calc(100% - 40px); max-width: 760px; margin: auto; padding: 55px 0; }
         .media-studio h1 { font-size: clamp(36px, 6vw, 54px); margin: 14px 0; letter-spacing: -2px; }
