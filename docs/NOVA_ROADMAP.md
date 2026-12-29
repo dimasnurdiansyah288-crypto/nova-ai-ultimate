@@ -17,6 +17,7 @@ Free-only mode means only explicitly zero-priced models and no-charge public/bro
 - [x] Pin the Node.js runtime to 22.x in package metadata and `.nvmrc` to match CI.
 
 1. API health endpoint — **Existing**: `/api/status`.
+1b. Android install metadata — **Partial**: manifest, standalone display mode, dark theme, and SVG icon are present; offline support is intentionally disabled.
 1a. Browser security response headers and disabled framework fingerprint — **Implemented** in PR #15; CSP is intentionally not set until inline-script requirements are addressed.
 2. Server-side provider secret handling — **Existing**: keys are read in API routes.
 3. Automated build verification — **Existing**: GitHub Actions build job.
