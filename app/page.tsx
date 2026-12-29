@@ -637,6 +637,8 @@ export default function Home() {
     archiveConversation(messages);
     setMessages([]);
     setMessage('');
+    setEditingUserIndex(null);
+    setEditingUserText('');
     setHistoryQuery('');
   }
 
@@ -648,6 +650,8 @@ export default function Home() {
     setArchivedChats((current) => current.filter((chat) => chat.id !== id));
     setMessages(selected.messages);
     setMessage('');
+    setEditingUserIndex(null);
+    setEditingUserText('');
     setActive('chat');
     setSidebar(false);
   }
