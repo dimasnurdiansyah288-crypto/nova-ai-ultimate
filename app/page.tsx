@@ -129,6 +129,7 @@ export default function Home() {
   const [promptSearch, setPromptSearch] = useState('');
   const [customPrompts, setCustomPrompts] = useState<CustomPromptTemplate[]>([]);
   const [customPromptsReady, setCustomPromptsReady] = useState(false);
+  const promptImportInputRef = useRef<HTMLInputElement | null>(null);
   const [showPromptForm, setShowPromptForm] = useState(false);
   const [customPromptTitle, setCustomPromptTitle] = useState('');
   const [customPromptCategory, setCustomPromptCategory] = useState('Kustom');
@@ -622,6 +623,49 @@ export default function Home() {
     setSidebar(false);
   }
 
+  function exportCustomPrompts() {
+    downloadJson('nova-ai-prompt-templates-' + new Date().toISOString().slice(0, 10) + '.json', {
+      schemaVersion: 1,
+      type: 'nova-prompt-templates',
+      exportedAt: new Date().toISOString(),
+      templates: customPrompts.slice(0, 20),
+    });
+    setPromptNotice('Ekspor template selesai diunduh ke perangkat ini.');
+  }
+
+  async function importCustomPrompts(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (file.size > 512 * 1024) {
+      setPromptNotice('File template terlalu besar. Maksimal 512 KB.');
+      return;
+    }
+    try {
+      const parsed: unknown = JSON.parse(await file.text());
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('Format file JSON tidak valid.');
+      }
+      const backup = parsed as Record<string, unknown>;
+      if (backup.schemaVersion !== 1 || backup.type !== 'nova-prompt-templates' || !Array.isArray(backup.templates)) {
+        throw new Error('File bukan cadangan Prompt Library NOVA versi 1.');
+      }
+      const imported = backup.templates.filter(isCustomPromptTemplate).slice(0, 20);
+      if (!imported.length) throw new Error('Tidak ada template valid di file tersebut.');
+      setCustomPrompts((current) => {
+        const seen = new Set<string>();
+        return [...imported, ...current].filter((item) => {
+          if (seen.has(item.id)) return false;
+          seen.add(item.id);
+          return true;
+        }).slice(0, 20);
+      });
+      setPromptNotice(imported.length + ' template dipulihkan. Maksimal 20 template kustom disimpan di perangkat ini.');
+    } catch (error) {
+      setPromptNotice(error instanceof Error ? error.message : 'Gagal membaca cadangan template.');
+    }
+  }
+
   function saveCustomPrompt() {
     const title = customPromptTitle.trim().slice(0, 60);
     const category = customPromptCategory.trim().slice(0, 30) || 'Kustom';
@@ -1098,6 +1142,9 @@ export default function Home() {
             <p>Pilih template bawaan atau simpan template buatan sendiri. Template kustom hanya disimpan di perangkat ini.</p>
             <div className="prompt-library-toolbar">
               <button onClick={() => setShowPromptForm((current) => !current)}>{showPromptForm ? 'Tutup form' : '＋ Buat template sendiri'}</button>
+              <button onClick={exportCustomPrompts} disabled={customPrompts.length === 0}>↓ Ekspor template</button>
+              <button onClick={() => promptImportInputRef.current?.click()}>↑ Impor template</button>
+              <input ref={promptImportInputRef} type="file" accept=".json,application/json" hidden aria-label="Pilih cadangan Prompt Library" onChange={(event) => void importCustomPrompts(event)} />
               <span>{customPrompts.length}/20 template kustom</span>
             </div>
             {showPromptForm && (
