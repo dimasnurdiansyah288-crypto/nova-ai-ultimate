@@ -19,7 +19,7 @@
     "pdfjs-dist": "5.4.624"
   },
   "devDependencies": {
-    "@types/node": "^22.0.0",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.0.0",
     "typescript": "^5.7.0"
   },
