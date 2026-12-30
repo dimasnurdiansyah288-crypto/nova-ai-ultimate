@@ -16,7 +16,7 @@
     "react-markdown": "10.1.0",
     "remark-gfm": "4.0.1",
     "mammoth": "1.13.1",
-    "pdfjs-dist": "5.4.624"
+    "pdfjs-dist": "6.5.438"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
